@@ -1,10 +1,9 @@
-//! `seenclear`: SendMaps' per-tick clear of the "seen this scan" flag on a client's record tree as a sweep of the
-//! tree's node pool in memory order, not a walk of its list in id order.
+//! `seenclear`: SendMaps clears each client's "seen this scan" flag by sweeping the record tree's pool in memory order
+//! instead of walking its id-ordered list. Linux also answers `ClientTree_AnyUnseen` with a pool scan.
 //!
-//! It's safe because the pool's in-use slots are exactly the list's nodes: each tree allocates its nodes from its own
-//! pool and links every one into the list at once, and a free slot's word at [`COLOUR`] is FFFFh (set by the node
-//! constructor and the free; an allocated node holds its red-black colour, 0 or 1, there). So no other tree's flags
-//! are touched. `DMFAST_VERIFY=1` runs both from the same flags on every call and compares every slot.
+//! The pool's in-use slots are exactly the list's nodes: each tree allocates its nodes from its own pool and links every
+//! one into the list at once. A free slot's word at [`COLOUR`] is FFFFh (set by the node constructor and free); an
+//! allocated node holds its red-black colour, 0 or 1. `DMFAST_VERIFY=1` compares these scans with BYOND's list walks.
 //!
 //! Dependency guards (`deps`): the pool's allocator (its callers) and its frees.
 
@@ -22,7 +21,7 @@ mod windows;
 pub static SEENCLEAR: Feature = Feature::perf(
     Hosts::SERVER,
     "seenclear",
-    "SendMaps seen-flag clear",
+    "SendMaps seen-record scans",
     install!(windows: windows::install, linux: linux::install),
 )
 .stats(print_stats);
@@ -85,6 +84,37 @@ unsafe fn sweep(tree: usize) {
         })
     }
 }
+#[cfg(target_os = "linux")]
+/// Whether any in-use record lacks `SEEN`, scanning the pool's slots in memory order.
+///
+/// # Safety
+/// `tree` is a live client record tree; only its owner uses it during the scan.
+#[inline(always)]
+unsafe fn any_unseen_in_pool(tree: usize) -> bool {
+    // SAFETY: a live tree (caller): its chunks contain `SLOTS` nodes each.
+    unsafe {
+        let (chunks, slots) = (read::<usize>(tree + CHUNKS), read::<u32>(tree + SLOTS));
+        for c in 0..read::<u32>(tree + NCHUNKS) as usize {
+            let (mut node, mut live) = (read::<u32>(chunks + 8 * c) as usize, read::<u32>(chunks + 8 * c + 4));
+            if live == 0 || node == 0 {
+                continue;
+            }
+            for _ in 0..slots {
+                if read::<u16>(node + COLOUR) != FREE {
+                    live -= 1;
+                    if read::<u16>(node + RECORD_FLAGS) & SEEN == 0 {
+                        return true;
+                    }
+                    if live == 0 {
+                        break;
+                    }
+                }
+                node += NODE;
+            }
+        }
+    }
+    false
+}
 
 /// Replaces BYOND's clear (cdecl `tree`); returns 0, as the original leaves eax.
 ///
@@ -101,9 +131,63 @@ unsafe extern "C" fn clear_seen(tree: usize) -> u32 {
     }
     0
 }
+#[cfg(target_os = "linux")]
+/// The Linux `AnyUnseen` replacement; verify the pool scan against BYOND's list walk when requested.
+///
+/// # Safety
+/// `tree` is a live client record tree; only its owner uses it during the scan.
+pub(super) unsafe fn any_unseen(tree: usize) -> u32 {
+    // SAFETY: the caller passes BYOND's live client record tree.
+    unsafe { if verify() { verify::check_unseen(tree) } else { u32::from(any_unseen_in_pool(tree)) } }
+}
 
 fn print_stats() {
     if verify() {
         eprintln!("dmfast: seenclear verified={} mismatches={}", verify::CALLS, verify::MISMATCHES);
+        #[cfg(target_os = "linux")]
+        eprintln!("dmfast: unseen checked={} mismatches={}", verify::UNSEEN_CALLS, verify::UNSEEN_MISMATCHES);
+    }
+}
+#[cfg(all(test, target_os = "linux", target_pointer_width = "32"))]
+mod tests {
+    use super::*;
+
+    fn put_u16(bytes: &mut [u8], at: usize, value: u16) {
+        bytes[at..at + 2].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn put_u32(bytes: &mut [u8], at: usize, value: u32) {
+        bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    #[test]
+    fn pool_scan_matches_list_walk_and_ignores_free_slots() {
+        let mut memory = vec![0; 0x400];
+        let base = memory.as_mut_ptr() as usize;
+        let chunk = 0x100;
+        let nodes = 0x200;
+        let address = |offset: usize| (base + offset) as u32;
+
+        put_u32(&mut memory, NCHUNKS, 1);
+        put_u32(&mut memory, CHUNKS, address(chunk));
+        put_u32(&mut memory, SLOTS, 3);
+        put_u32(&mut memory, FIRST, address(nodes));
+        put_u32(&mut memory, chunk, address(nodes));
+        put_u32(&mut memory, chunk + 4, 2);
+        for i in 0..2 {
+            let node = nodes + i * NODE;
+            put_u16(&mut memory, node + COLOUR, i as u16);
+            put_u16(&mut memory, node + RECORD_FLAGS, SEEN);
+        }
+        put_u32(&mut memory, nodes + NEXT, address(nodes + NODE));
+        put_u32(&mut memory, nodes + NODE + NEXT, 0);
+        put_u16(&mut memory, nodes + 2 * NODE + COLOUR, FREE);
+
+        // SAFETY: the bytes above construct a live 32-bit record tree and pool.
+        unsafe {
+            assert_eq!(verify::check_unseen(base), 0);
+            put_u16(&mut memory, nodes + NODE + RECORD_FLAGS, 0);
+            assert_eq!(verify::check_unseen(base), 1);
+        }
     }
 }

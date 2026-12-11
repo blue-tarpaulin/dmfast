@@ -4,6 +4,8 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
+- **Patch change:** `seenclear` (Linux): answers the per-client unseen-record check by scanning pool memory order instead of following the record list.
+
 ## 8.2.1
 
 - **New:** `dmfast-install-oss.exe`, we now release a build only using the open-source code, without the private patches.

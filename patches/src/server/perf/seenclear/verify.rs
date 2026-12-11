@@ -1,5 +1,5 @@
-//! `DMFAST_VERIFY=1`: on every call, BYOND's walk and the sweep run from the same flags; every slot's flags must come
-//! out the same, and the list must hold exactly the in-use slots. The sweep's result stays.
+//! `DMFAST_VERIFY=1`: the clear and unseen pool scans are compared with BYOND's list walks; every pool slot must match.
+//! The clear scan's result and the unseen scan's result are still used.
 
 use std::cell::RefCell;
 
@@ -10,6 +10,10 @@ use crate::server::layout::{RECORD_FLAGS, SEEN};
 
 pub(super) static CALLS: Counter = Counter::new();
 pub(super) static MISMATCHES: Counter = Counter::new();
+#[cfg(target_os = "linux")]
+pub(super) static UNSEEN_CALLS: Counter = Counter::new();
+#[cfg(target_os = "linux")]
+pub(super) static UNSEEN_MISMATCHES: Counter = Counter::new();
 
 thread_local! {
     /// Every slot's flags before, and after BYOND's walk.
@@ -66,5 +70,41 @@ pub(super) unsafe fn clear(tree: usize) {
                 MISMATCHES.bump();
             }
         });
+    }
+}
+#[cfg(target_os = "linux")]
+/// BYOND's `AnyUnseen`: true when a listed record lacks the `SEEN` flag.
+///
+/// # Safety
+/// `tree` is a live client record tree.
+unsafe fn any_unseen_by_list(tree: usize) -> bool {
+    // SAFETY: a live tree (caller); its first node heads the list of live records.
+    unsafe {
+        let mut node = read::<usize>(tree + FIRST);
+        while node != 0 {
+            if read::<u16>(node + RECORD_FLAGS) & SEEN == 0 {
+                return true;
+            }
+            node = read(node + NEXT);
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "linux")]
+/// Checks the pool scan against BYOND's list walk and returns the pool scan's answer.
+///
+/// # Safety
+/// `tree` is a live client record tree; only its owner uses it during the call.
+pub(super) unsafe fn check_unseen(tree: usize) -> u32 {
+    UNSEEN_CALLS.bump();
+    // SAFETY: a live tree (caller); both scans only read it.
+    unsafe {
+        let expected = any_unseen_by_list(tree);
+        let actual = super::any_unseen_in_pool(tree);
+        if actual != expected {
+            UNSEEN_MISMATCHES.bump();
+        }
+        u32::from(actual)
     }
 }
