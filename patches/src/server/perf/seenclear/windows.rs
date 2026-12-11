@@ -61,6 +61,7 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
     for x in own {
         core.rely(x, FREE.split_whitespace().count())?;
     }
+    core.jump(f, 5, stub as unsafe extern "C" fn())?;
     let mut sites = vec![f];
     let candidates = core.probe_all(ANY_UNSEEN)?;
     let redirected = if let [target] = candidates.as_slice() {
