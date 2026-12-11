@@ -1,5 +1,5 @@
 //! `seenclear`: SendMaps clears each client's "seen this scan" flag by sweeping the record tree's pool in memory order
-//! instead of walking its id-ordered list. Linux also answers `ClientTree_AnyUnseen` with a pool scan.
+//! instead of walking its id-ordered list. Both platforms also answer `ClientTree_AnyUnseen` with a pool scan.
 //!
 //! The pool's in-use slots are exactly the list's nodes: each tree allocates its nodes from its own pool and links every
 //! one into the list at once. A free slot's word at [`COLOUR`] is FFFFh (set by the node constructor and free); an
@@ -84,7 +84,7 @@ unsafe fn sweep(tree: usize) {
         })
     }
 }
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 /// Whether any in-use record lacks `SEEN`, scanning the pool's slots in memory order.
 ///
 /// # Safety
@@ -131,8 +131,8 @@ unsafe extern "C" fn clear_seen(tree: usize) -> u32 {
     }
     0
 }
-#[cfg(target_os = "linux")]
-/// The Linux `AnyUnseen` replacement; verify the pool scan against BYOND's list walk when requested.
+#[cfg(any(target_os = "linux", windows))]
+/// The `AnyUnseen` replacement; verify the pool scan against BYOND's list walk when requested.
 ///
 /// # Safety
 /// `tree` is a live client record tree; only its owner uses it during the scan.
@@ -144,11 +144,11 @@ pub(super) unsafe fn any_unseen(tree: usize) -> u32 {
 fn print_stats() {
     if verify() {
         eprintln!("dmfast: seenclear verified={} mismatches={}", verify::CALLS, verify::MISMATCHES);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", windows))]
         eprintln!("dmfast: unseen checked={} mismatches={}", verify::UNSEEN_CALLS, verify::UNSEEN_MISMATCHES);
     }
 }
-#[cfg(all(test, target_os = "linux", target_pointer_width = "32"))]
+#[cfg(all(test, target_pointer_width = "32"))]
 mod tests {
     use super::*;
 

@@ -10,9 +10,9 @@ use crate::server::layout::{RECORD_FLAGS, SEEN};
 
 pub(super) static CALLS: Counter = Counter::new();
 pub(super) static MISMATCHES: Counter = Counter::new();
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub(super) static UNSEEN_CALLS: Counter = Counter::new();
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 pub(super) static UNSEEN_MISMATCHES: Counter = Counter::new();
 
 thread_local! {
@@ -72,7 +72,7 @@ pub(super) unsafe fn clear(tree: usize) {
         });
     }
 }
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 /// BYOND's `AnyUnseen`: true when a listed record lacks the `SEEN` flag.
 ///
 /// # Safety
@@ -91,7 +91,7 @@ unsafe fn any_unseen_by_list(tree: usize) -> bool {
     false
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 /// Checks the pool scan against BYOND's list walk and returns the pool scan's answer.
 ///
 /// # Safety

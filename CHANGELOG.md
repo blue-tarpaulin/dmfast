@@ -4,7 +4,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
-- **Patch change:** `seenclear` (Linux): answers the per-client unseen-record check by scanning pool memory order instead of following the record list.
+- **Patch change:** `seenclear` (Windows and Linux): answers the per-client unseen-record check by scanning pool memory order instead of following the record list.
 
 ## 8.2.1
 
