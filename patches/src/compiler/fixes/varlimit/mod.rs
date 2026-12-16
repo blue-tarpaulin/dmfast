@@ -23,7 +23,8 @@ pub static VARLIMIT: Feature = Feature::fix(
     "a variable with id 0xFFD0 is no longer read as .",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1689, "https://www.byond.com/forum/post/2991568");
 
 /// The `$loc` element: its id, the register flag, and the flags field's offset in an element.
 struct Loc {

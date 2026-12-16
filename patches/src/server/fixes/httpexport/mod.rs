@@ -17,4 +17,5 @@ pub static HTTPEXPORT: Feature = Feature::fix(
     "HTTP request reference counts are atomic",
     Tier::Safe,
     install!(windows: windows::install),
-);
+)
+.fixed_in(516_1690, "https://www.byond.com/forum/post/2992012");

@@ -32,7 +32,8 @@ pub static AWAIT: Feature = Feature::fix(
     Tier::Safe,
     install!(windows: install, linux: install),
 )
-.since(516_1688);
+.since(516_1688)
+.fixed_in(516_1690, "https://www.byond.com/forum/post/2992896");
 
 /// An await call's pop: mov eax,0FFFFh ; mov byte [ebp-x],y ; add word [edx+pos],ax ; movzx ecx,word [edx+pos] ;
 /// mov eax,[edx+stack] ; push [eax+ecx*8+4] ; push [eax+ecx*8] ; call DecRef

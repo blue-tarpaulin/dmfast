@@ -22,7 +22,8 @@ pub static RSCID: Feature = Feature::fix(
     "two runtime icons never share a resource id",
     Tier::Extended,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1690, "https://www.byond.com/forum/post/2993025");
 
 /// BYOND's resource key: the constructor fills it, then the 0xFFFF branch makes it the sentinel. 40h bytes hold
 /// BYOND's own (at most 34h).
