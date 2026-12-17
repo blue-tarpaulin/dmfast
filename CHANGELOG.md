@@ -2,7 +2,7 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
-## Unreleased
+## 8.2.2
 
 - **BYOND 516.1690 and 516.1691:** Marks relevant patches fixed as well as adapts patches to work with the new executables.
 - **Patch change:** `seenclear` (Windows and Linux): answers the per-client unseen-record check by scanning pool memory order instead of following the record list.
