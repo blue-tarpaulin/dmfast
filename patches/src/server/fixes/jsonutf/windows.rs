@@ -9,11 +9,11 @@ const SPAN: usize = 0x300;
 pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
     let f = core.export(c"?AddJsonEncodedUtf8@StringEditor@@QAEXPBD_N1@Z")?;
-    // cmp bl,80h ; jb ascii ; lea eax,[ebp+0Ch] ; push eax ; push edx ; call decode_utf8
+    // cmp bl,80h ; jb ascii ; lea eax,[ebp+disp8] ; push eax ; push edx ; call decode_utf8
     let decode = core.find_unique_in(
         f,
         SPAN,
-        "80 FB 80 0F 82 ?? ?? ?? ?? 8D 45 0C 50 52 E8 ?? ?? ?? ??",
+        "80 FB 80 0F 82 ?? ?? ?? ?? 8D 45 ?? 50 52 E8 ?? ?? ?? ??",
         "AddJsonEncodedUtf8 UTF-8 decode",
     )?;
     // test bl,bl ; je next ; mov eax,[esi+0Ch] ; cmp eax,[esi+8] ; jl room ; push 1 ; mov ecx,esi

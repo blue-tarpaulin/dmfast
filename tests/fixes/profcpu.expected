@@ -1,1 +1,2 @@
 work: total>0=1 self<=total=1 total<=real=1
+ticks: total>1=1

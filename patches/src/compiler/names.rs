@@ -25,11 +25,11 @@ impl<'a> Names<'a> {
     }
 
     /// The table, from the compiler's interning loop over it: push [ebx*4+names+4] ; add ebx,1 ; push esi ;
-    /// call intern ; add esp,10h ; cmp ebx,count ; jne ; cmp [esi+88h],count (two inlined copies, one table).
+    /// call intern ; add esp,10h ; cmp ebx,count ; jne ; cmp [esi+FIELD],count (two inlined copies, one table).
     #[cfg(target_os = "linux")]
     pub fn new(core: &'a Image) -> Result<Self> {
         let hits = core.find_all(
-            "FF 34 9D ?? ?? ?? ?? 83 C3 01 56 E8 ?? ?? ?? ?? 83 C4 10 81 FB ?? ?? ?? ?? 75 E2 81 BE 88 00 00 00",
+            "FF 34 9D ?? ?? ?? ?? 83 C3 01 56 E8 ?? ?? ?? ?? 83 C4 10 81 FB ?? ?? ?? ?? 75 E2 81 BE ?? 00 00 00",
         )?;
         let at = hits.first_or("name table")?;
         let (table, count) = (core.ptr_at(at + 3)?, core.ptr_at(at + 21)?);

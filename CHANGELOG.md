@@ -4,6 +4,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
+- **BYOND 516.1690 and 516.1691:** Marks relevant patches fixed as well as adapts patches to work with the new executables.
 - **Patch change:** `seenclear` (Windows and Linux): answers the per-client unseen-record check by scanning pool memory order instead of following the record list.
 
 ## 8.2.1

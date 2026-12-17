@@ -19,6 +19,10 @@
 //!
 //! Safe: the references added are each let go by BYOND's own code (the copy's destructor) or by the fix with the
 //! copy's other strings, and the one dropped was never let go.
+//!
+//! BYOND 516.1690 fixed the last two but not the first (its assignment then holds X only in the copy's base slot,
+//! which the copy's first write lets go of: "Bad ref" messages again), and 516.1691 fixed all three. On 516.1690 only
+//! the assignment is fixed here.
 
 use crate::base::code::{self, Foreign};
 use crate::base::feature::{Feature, Hosts, Tier, install};
@@ -35,7 +39,8 @@ pub static MUTABLEREF: Feature = Feature::fix(
     "a mutable appearance holds what it shows, and doesn't leak the appearance it was made from",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1691, "https://www.byond.com/forum/post/2992947");
 
 /// Working copy offsets: the appearance it shows, whether it holds its own references to its fields, and whether it
 /// holds a reference on the appearance.
@@ -53,14 +58,16 @@ const NONE: u32 = 0xFFFF;
 /// Replaces a `call`: the publish's second hold.
 const NO_CALL: [u8; 5] = [0x90; 5];
 
-/// BYOND's reference add on an appearance, and add and release on a string (cdecl, the id).
-struct Found {
-    hold: Foreign<unsafe extern "C" fn(u32)>,
+/// BYOND's reference add on an appearance (cdecl, the id).
+static HOLD: Installed<Foreign<unsafe extern "C" fn(u32)>> = Installed::new();
+
+/// BYOND's reference add and release on a string (cdecl, the id).
+struct Strings {
     add: Foreign<unsafe extern "C" fn(u32)>,
     release: Foreign<unsafe extern "C" fn(u32)>,
 }
 
-static FOUND: Installed<Found> = Installed::new();
+static STRINGS: Installed<Strings> = Installed::new();
 
 /// After an appearance assignment: hold the appearance the copy now shows, if BYOND didn't.
 ///
@@ -71,7 +78,7 @@ unsafe fn assigned(copy: usize) {
     unsafe {
         let shown = code::read::<u32>(copy + SHOWN);
         if shown != NONE && code::read::<u8>(copy + HOLDS) == 0 {
-            FOUND.get().hold.get()(shown);
+            HOLD.get().get()(shown);
             code::write::<u8>(copy + HOLDS, 1);
         }
     }
@@ -104,13 +111,13 @@ unsafe fn render_refs(copy: usize, f: &Foreign<unsafe extern "C" fn(u32)>) {
 /// After a take that gave the copy its own references: add one on its render strings too.
 extern "C" fn took(copy: usize) {
     // SAFETY: the take's working copy.
-    unsafe { render_refs(copy, &FOUND.get().add) }
+    unsafe { render_refs(copy, &STRINGS.get().add) }
 }
 
 /// Before the copy's release of its own references: let go of its render strings.
 extern "C" fn releasing(copy: usize) {
     // SAFETY: the release's working copy.
-    unsafe { render_refs(copy, &FOUND.get().release) }
+    unsafe { render_refs(copy, &STRINGS.get().release) }
 }
 
 /// A render string var write on the copy, after the value's conversion to a string id: counted while the copy
@@ -122,9 +129,9 @@ unsafe fn set_render(copy: usize, field: usize, id: u32) -> u32 {
     // SAFETY: the copy's field (caller); BYOND's string add and release.
     unsafe {
         if owns(copy) {
-            let found = FOUND.get();
-            found.add.get()(id);
-            found.release.get()(code::read::<u32>(copy + field));
+            let strings = STRINGS.get();
+            strings.add.get()(id);
+            strings.release.get()(code::read::<u32>(copy + field));
         }
         code::write::<u32>(copy + field, id);
     }

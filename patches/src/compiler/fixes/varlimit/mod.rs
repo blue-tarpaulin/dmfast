@@ -3,8 +3,9 @@
 //!
 //! A var path is an array of 12-byte elements (id, flags, extra). The `$loc` path is one element with id `locIdx`
 //! (0xFFD0) and the register flag set. Name ids count up from 0 and can reach `locIdx`, and the var reference codegen
-//! tests only the id, so that variable compiles as `.`. The fix also tests the register flag, as BYOND's own fix does.
-//! The id, flag, and flags offset are read from the code that builds the `$loc` path. Once BYOND ships its fix, the
+//! tests only the id, so that variable compiles as `.`. The fix also tests the register flag. BYOND 516.1689 through 516.1691
+//! still compile the variable as `.`. The id, flag, and flags offset are read from the code that builds the `$loc`
+//! path. Once BYOND ships its fix, the
 //! old check is gone and this turns itself off.
 
 use crate::base::code::{Cond, Stub};
@@ -23,8 +24,7 @@ pub static VARLIMIT: Feature = Feature::fix(
     "a variable with id 0xFFD0 is no longer read as .",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-)
-.fixed_in(516_1689, "https://www.byond.com/forum/post/2991568");
+);
 
 /// The `$loc` element: its id, the register flag, and the flags field's offset in an element.
 struct Loc {

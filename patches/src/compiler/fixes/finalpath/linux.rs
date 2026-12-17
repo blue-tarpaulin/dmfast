@@ -18,12 +18,14 @@ const PASS_CALL: usize = 18;
 const PASS_FN: &str = "55 57 56 53 83 EC 3C 89 44 24 28 85 C0 0F 84";
 /// The override check (inlined in the proc definition): lookup(&node, &flags, &builtin) ; if built in: ... ;
 /// if found: ...
-const SITE: &str = "8D 85 FB FE FF FF 8D BD 00 FF FF FF 89 9D FC FE FF FF 50 8D 85 FC FE FF FF 57 50 C6 85 FB FE FF FF 00 \
-                    E8 ?? ?? ?? ?? 83 C4 10 80 BD FB FE FF FF 00 0F 85 ?? ?? ?? ?? 84 C0 0F 85";
+const SITE: &str = "8D 85 ?? ?? FF FF 8D BD ?? ?? FF FF 89 9D ?? ?? FF FF 50 8D 85 ?? ?? FF FF 57 50 C6 85 ?? ?? FF FF 00 \
+                    E8 ?? ?? ?? ?? 83 C4 10 80 BD ?? ?? FF FF 00 0F 85 ?? ?? ?? ?? 84 C0 0F 85";
+const SITE_FLAGS: usize = 8;
 const SITE_CALL: usize = 34;
 /// For an override (no `proc` or `verb` above it), the flags' final bit (200000h) gives the errors:
 /// test byte [ebp-0FEh],20h ; je ; test eax,eax ; je ; sub esp,8 ; push "override not allowed"
-const FINAL_TEST: &str = "F6 85 02 FF FF FF 20 0F 84 ?? ?? ?? ?? 85 C0 74 ?? 83 EC 08 68";
+const FINAL_TEST: &str = "F6 85 ?? ?? FF FF 20 0F 84 ?? ?? ?? ?? 85 C0 74 ?? 83 EC 08 68";
+const FINAL_TEST_BYTE: usize = 2;
 const FINAL_TEST_MESSAGE: usize = 21;
 /// Then, the definition found must be defined (flags bit 0) or the check is tried again in the next pass:
 /// test eax,eax ; je ; test byte [eax+FLAGS],1 ; je ; sub esp,0Ch ; push [eax+0Ch] ; call
@@ -44,10 +46,11 @@ const PARENT_TYPE_LINK: usize = 45;
 /// the path it holds.
 const LINK_TYPE: &str = "53 31 D2 83 EC 08 8B 44 24 10 85 C0 0F 84 ?? ?? ?? ?? 8B 08 85 C9 74 1A EB 1E 8D B6 00 00 00 00 66 \
                          83 78 ?? 01 75 79 8B 40 ?? 8B 00 8B 10 85 D2 75 06 80 78 04 00";
-/// Building nodes (the `(global vars)` entry): mov dword [esi],250h ; mov dword [esp],2Ch (size) ; call alloc ;
+/// Building nodes (the `(global vars)` entry): mov dword [esi],<vars> ; mov dword [esp],2Ch (size) ; call alloc ;
 /// mov [esp],eax ; mov edi,eax ; call ctor ; pop ecx ; pop eax ; push edi ; push esi ; call add_child (parent, child)
 const NODES: &str =
-    "C7 06 50 02 00 00 C7 04 24 ?? 00 00 00 E8 ?? ?? ?? ?? 89 04 24 89 C7 E8 ?? ?? ?? ?? 59 58 57 56 E8";
+    "C7 06 ?? ?? 00 00 C7 04 24 ?? 00 00 00 E8 ?? ?? ?? ?? 89 04 24 89 C7 E8 ?? ?? ?? ?? 59 58 57 56 E8";
+const NODES_ID: usize = 2;
 const NODES_SIZE: usize = 9;
 const NODES_ALLOC: usize = 13;
 const NODES_CTOR: usize = 23;
@@ -112,7 +115,8 @@ unsafe extern "C" fn unwrap_finals_c(root: usize) {
 
 pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
-    let ids = Ids::new(&Names::new(core)?)?;
+    let names = Names::new(core)?;
+    let ids = Ids::new(&names)?;
     let pass = core.find_unique(PASS, "parent-type pass call")?;
     ensure!(core.c_str(core.ptr_at(pass + PASS_LOG)?)? == b"Assigning parent types\n", "parent-type pass: not its log");
     let pass_fn = core.follow_call(pass + PASS_CALL, PASS_FN, "parent-type pass")?;
@@ -123,10 +127,17 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
         core.c_str(core.ptr_at(test + FINAL_TEST_MESSAGE)?)? == b"override not allowed",
         "override check: final test without its error"
     );
+    // The flags' third byte.
+    ensure!(
+        core.u32_at(test + FINAL_TEST_BYTE)? == core.u32_at(site + SITE_FLAGS)?.wrapping_add(2),
+        "override check: the final test is not of the lookup's flags"
+    );
     let defined = core.find_unique_in(site, 0x600, DEFINED, "override check: defined test")?;
     let p = core.find_unique(PARENT_TYPE, "parent type")?;
     core.require(core.rel32(p + PARENT_TYPE_LINK)?, LINK_TYPE, "parent type link")?;
-    let nodes = core.find_unique(NODES, "node building")?;
+    let nodes = core.probe_unique(NODES, "node building", |n| {
+        core.u32_at(n + NODES_ID).and_then(|id| names.name(id)).is_ok_and(|name| name == Some(&b"vars"[..]))
+    })?;
     let alloc = core.follow_call(nodes + NODES_ALLOC, ALLOC, "node allocator")?;
     let ctor = core.follow_call(nodes + NODES_CTOR, CTOR, "node constructor")?;
     let add_child = core.follow_call(nodes + NODES_ADD, ADD_CHILD, "child append")?;

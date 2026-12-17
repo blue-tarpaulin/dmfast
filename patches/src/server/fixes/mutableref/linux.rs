@@ -1,9 +1,9 @@
-//! `mutableref`, Linux: the appearance assignment and the copy's take and release of its own references are hooked,
-//! and the render var writes' conversions go to [`source_stub`] and [`target_stub`].
+//! `mutableref`, Linux: the appearance assignment is hooked, and, before 516.1690, the copy's take and release of its
+//! own references too, and the render var writes' conversions go to [`source_stub`] and [`target_stub`].
 
 use std::arch::naked_asm;
 
-use super::{FOUND, Found, TO_STRING, assigned, releasing, render_stub, took};
+use super::{HOLD, STRINGS, Strings, TO_STRING, assigned, releasing, render_stub, took};
 use crate::base::code::Foreign;
 use crate::base::feature::Ctx;
 use crate::base::{Result, ensure};
@@ -18,12 +18,21 @@ static RELEASE: Foreign<unsafe extern "C" fn()> = Foreign::new();
 /// The appearance assignment (cdecl: the copy, the appearance id; reached by tail jumps): push ebp ; push edi ;
 /// push esi ; push ebx ; sub esp,0Ch ; (look up the appearance) ; cmp byte [ebx+108h],0 ; je ; mov eax,ebx ;
 /// call release ; (drop lists) ; cmp byte [ebx+109h],0 ; jne hold_new
-const ASSIGN_IDA: &str = "55 57 56 53 83 EC 0C A1 ?? ?? ?? ?? 8B 5C 24 20 8B 74 24 24 3B 70 44 0F 83 ?? ?? ?? ?? \
-                          8B 40 40 8B 2C B0 B8 FF FF 00 00 85 ED 0F 44 F0 80 BB 08 01 00 00 00 74 07 89 D8 E8 ?? ?? ?? \
-                          ?? 83 EC 0C 53 E8 ?? ?? ?? ?? 83 C4 10 80 BB 09 01 00 00 00 0F 85";
+macro_rules! assign_head {
+    () => {
+        "55 57 56 53 83 EC 0C A1 ?? ?? ?? ?? 8B 5C 24 20 8B 74 24 24 3B 70 44 0F 83 ?? ?? ?? ?? 8B 40 40 8B 2C B0 B8 \
+         FF FF 00 00 85 ED 0F 44 F0 80 BB 08 01 00 00 00 74 07 89 D8 E8 ?? ?? ?? ?? 83 EC 0C 53 E8 ?? ?? ?? ?? 83 C4 \
+         10 80 BB 09 01 00 00 00 0F 85 ?? ?? ?? ??"
+    };
+}
+/// Then, when it doesn't hold the appearance it showed: mov [ebx+100h],esi ; mov esi,[ebx+104h] ;
+/// mov dword [ebx+104h],0FFFFh. From 516.1690: mov edi,[ebx+104h] ; mov [ebx+104h],esi, which holds the new
+/// appearance in the base slot, not the shown one.
+const ASSIGN_IDA: &str = concat!(assign_head!(), " 89 B3 00 01 00 00 8B B3 04 01 00 00 C7 83 04 01 00 00 FF FF 00 00");
+const ASSIGN_BASE_IDA: &str = concat!(assign_head!(), " 89 B3 00 01 00 00 8B BB 04 01 00 00 89 B3 04 01 00 00");
 const ASSIGN_RELEASE: usize = 0x38;
 /// Its hold of the new appearance: sub esp,0Ch ; mov edi,[ebx+100h] ; mov [ebx+100h],esi ; push esi ; call hold
-const HOLD: &str = "83 EC 0C 8B BB 00 01 00 00 89 B3 00 01 00 00 56 E8";
+const HOLD_IDA: &str = "83 EC 0C 8B BB 00 01 00 00 89 B3 00 01 00 00 56 E8";
 const HOLD_CALL: usize = 16;
 /// The release: push esi ; push ebx ; mov ebx,eax ; sub esp,10h ; push eax ; call drop_lists ; pop eax ;
 /// mov byte [ebx+108h],0 ; push [ebx+1Ch] ; call string_release
@@ -90,10 +99,27 @@ render_stub!(target_stub, super::set_target, "ebx");
 
 pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
-    let assign_fn = core.find_unique(ASSIGN_IDA, "appearance assignment")?;
-    let release_fn = core.follow_call(assign_fn + ASSIGN_RELEASE, RELEASE_IDA, "appearance assignment: release")?;
+    let before = core.find_all(ASSIGN_IDA)?;
+    let all = !before.is_empty();
+    let assign_fn = if all {
+        before.unique("appearance assignment")?
+    } else {
+        core.find_unique(ASSIGN_BASE_IDA, "appearance assignment")?
+    };
     let hold =
-        core.call_target(core.find_unique_in(assign_fn, 0x200, HOLD, "appearance assignment: hold")? + HOLD_CALL)?;
+        core.call_target(core.find_unique_in(assign_fn, 0x200, HOLD_IDA, "appearance assignment: hold")? + HOLD_CALL)?;
+    HOLD.commit(cx, Foreign::at(hold));
+    if all {
+        return install_all(cx, assign_fn, hold);
+    }
+    ASSIGN.set(core.hook(assign_fn, ENTRY, assign as Assign)?);
+    Ok(core.report(&[assign_fn]))
+}
+
+/// The rest of the fix, for builds before 516.1690.
+fn install_all(cx: &Ctx, assign_fn: usize, hold: usize) -> Result<String> {
+    let core = cx.core();
+    let release_fn = core.follow_call(assign_fn + ASSIGN_RELEASE, RELEASE_IDA, "appearance assignment: release")?;
     let take_fn = core.find_unique(TAKE_IDA, "working appearance: take references")?;
     let source = core.find_unique(SOURCE_WRITE, "working appearance: render_source write")?;
     let target = core.find_unique(TARGET_WRITE, "working appearance: render_target write")?;
@@ -101,10 +127,9 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
     ensure!(core.call_target(publish + PUBLISH_HOLD)? == hold, "mutable appearance publish: another hold");
     let to_string = core.call_target(source + WRITE_CALL)?;
     ensure!(core.call_target(target + WRITE_CALL)? == to_string, "render var writes: different conversions");
-    FOUND.commit(
+    STRINGS.commit(
         cx,
-        Found {
-            hold: Foreign::at(hold),
+        Strings {
             add: Foreign::at(core.call_target(take_fn + TAKE_STRING)?),
             release: Foreign::at(core.call_target(release_fn + RELEASE_STRING)?),
         },

@@ -12,12 +12,12 @@
 use std::ffi::{CStr, c_char};
 use std::hash::Hasher;
 
-use crate::base::Result;
 use crate::base::code::live_u32;
 use crate::base::driver::Counter;
 use crate::base::feature::{Ctx, Feature, Hosts, install};
 use crate::base::hash::{self, FxHasher};
 use crate::base::sync::{Installed, Owned};
+use crate::base::{Result, ensure};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -41,15 +41,18 @@ pub static INTERNIDX: Feature = Feature::perf(
 )
 .stats(print_stats);
 
-/// The table: its entry array and entry count (the intern's tree root is at +80h).
-const ENTRIES: usize = 0x84;
-const COUNT: usize = 0x88;
+/// The table: its tree root is at an offset the intern's code gives (`root`: it moved between builds); the entry array
+/// and the entry count follow it.
+const ENTRIES: usize = 4;
+const COUNT: usize = 8;
 /// An entry: its index in the array, and its string (inline, NUL-terminated).
 const ENTRY_INDEX: usize = 0;
 const ENTRY_STRING: usize = 0xC;
 
 /// The index, owned by the compiler's thread; the counts are plain adds on the hot path.
 struct Index {
+    /// The offset of the table's tree root.
+    root: usize,
     /// hash(table, string) -> id; hits compare the strings, so a collision only falls back.
     ids: hash::Map<u32, u32>,
     /// A hit verify holds back for the original to confirm: (hash, id).
@@ -64,9 +67,16 @@ static INDEX: Owned<Index> = Owned::new();
 static K: Installed<u32> = Installed::new();
 static REBUILDS: Counter = Counter::new();
 
-/// Set the index (its stub's install, once everything is checked).
-fn init_index() -> Result<()> {
-    INDEX.set(Index { ids: hash::map(), held: None, hits: 0, misses: 0, stale: 0 })
+/// The offset of the table's tree root from the intern's two reads of it (`mov esi,[ecx+root]`, `lea eax,[ecx+root]`),
+/// which must agree.
+fn root_offset(read: u32, lea: u32) -> Result<usize> {
+    ensure!(read == lea, "identifier intern: tree root offsets {read:#x} and {lea:#x}");
+    Ok(read as usize)
+}
+
+/// Set the index for tables whose tree root is at `root` (its stub's install, once everything is checked).
+fn init_index(root: usize) -> Result<()> {
+    INDEX.set(Index { root, ids: hash::map(), held: None, hits: 0, misses: 0, stale: 0 })
 }
 
 /// Read `DMFAST_INTERN_K` for [`should_rebuild`] (its stub's install): K.
@@ -87,18 +97,18 @@ fn hash(table: usize, s: &[u8]) -> u32 {
     h.finish() as u32
 }
 
-/// Whether `table`'s entry for `id` exists, has index id-1, and holds `key`.
+/// Whether `table`'s entry for `id` exists, has index id-1, and holds `key` (its tree root is at `root`).
 ///
 /// # Safety
 /// `table` is a live intern table.
-unsafe fn confirms(table: usize, id: u32, key: &[u8]) -> bool {
+unsafe fn confirms(root: usize, table: usize, id: u32, key: &[u8]) -> bool {
     // SAFETY: a live table (caller): ids up to its count index its entry array; entry strings are NUL-terminated
     // and read only up to the first difference.
     unsafe {
-        if id == 0 || id > live_u32(table + COUNT) {
+        if id == 0 || id > live_u32(table + root + COUNT) {
             return false;
         }
-        let e = live_u32(live_u32(table + ENTRIES) as usize + 4 * (id - 1) as usize) as usize;
+        let e = live_u32(live_u32(table + root + ENTRIES) as usize + 4 * (id - 1) as usize) as usize;
         let s = (e + ENTRY_STRING) as *const u8;
         e != 0
             && live_u32(e + ENTRY_INDEX) == id - 1
@@ -122,7 +132,7 @@ unsafe extern "C" fn lookup(table: usize, s: *const c_char) -> u32 {
         return 0;
     };
     // SAFETY: a live table (caller).
-    if !unsafe { confirms(table, id, key) } {
+    if !unsafe { confirms(ix.root, table, id, key) } {
         ix.stale += 1;
         return 0;
     }

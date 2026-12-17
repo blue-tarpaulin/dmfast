@@ -199,10 +199,10 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
         let m = core.find_in(lo, after + 0x1000 - lo, ida)?.first_or(what)?;
         Ok((m, core.call_target(m + ida.split_whitespace().count() - 1)?))
     };
-    // cmp [eax],1EDh ; jne next ; mov edx,[ebp-20h] ; call probe_a
-    let (a, probe_a) = probe_after("81 38 ED 01 00 00 75 ?? 8B 55 E0 E8", "table A probe")?;
-    // sub eax,1F7h ; cmp eax,1 ; ja next ; mov edx,[ebp-20h] ; mov eax,ecx ; call probe_b
-    let (b, probe_b) = probe_after("2D F7 01 00 00 83 F8 01 77 ?? 8B 55 E0 89 C8 E8", "table B probe")?;
+    // cmp [eax],var ; jne next ; mov edx,[ebp-20h] ; call probe_a (the keyword ids vary by build)
+    let (a, probe_a) = probe_after("81 38 ?? ?? 00 00 75 ?? 8B 55 E0 E8", "table A probe")?;
+    // sub eax,verb ; cmp eax,1 ; ja next ; mov edx,[ebp-20h] ; mov eax,ecx ; call probe_b
+    let (b, probe_b) = probe_after("2D ?? ?? 00 00 83 F8 01 77 ?? 8B 55 E0 89 C8 E8", "table B probe")?;
     let verb = core.u32_at(b + 1)?;
     let decls = Decls { a: core.u32_at(a + 2)?, b: [verb, verb + 1] };
     // The flags test, hash, and buckets `should_skip` and `has_key` rely on.
@@ -218,10 +218,13 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
         ensure!(!core.find_bytes_in(probe, 0x60, &shift)?.is_empty(), "probe does not read its shift where expected");
     }
     // The child loops read the scope's children array (mov eax,[ebp-1Ch] ; mov eax,[eax+18h]), and the code after
-    // them walks a child's parent chain (mov eax,[eax+14h] ; sub edx,1F7h).
+    // them walks a child's parent chain (mov eax,[eax+14h] ; sub edx,verb).
     let children = core.find_bytes_in(lo, after - lo, &[0x8B, 0x45, 0xE4, 0x8B, 0x40, 0x18])?;
-    let parent =
-        core.find_bytes_in(lo, after + 0x1000 - lo, &[0x8B, 0x40, 0x14, 0x81, 0xEA, 0xF7, 0x01, 0x00, 0x00])?;
+    let parent = core.find_bytes_in(
+        lo,
+        after + 0x1000 - lo,
+        &[&[0x8B, 0x40, 0x14, 0x81, 0xEA][..], &verb.to_le_bytes()].concat(),
+    )?;
     if children.is_empty() || parent.is_empty() {
         bail!("children array or parent link not where expected");
     }

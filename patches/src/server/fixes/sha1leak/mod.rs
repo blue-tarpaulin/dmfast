@@ -2,7 +2,9 @@
 //!
 //! SHA-1's finish returns its 20-byte digest in a block the caller frees, as BYOND's other user of it does, but
 //! `sha1()` only writes the digest out in hex. On a file, it also reads through a 4 KB buffer it never frees. The fix
-//! frees the digest after the hex and the buffer when the file is closed.
+//! frees the digest after the hex and the buffer when the file is closed. BYOND 516.1690 frees the digest where
+//! `sha1()` hashes text and files, but not at its other copy and not the buffer: each part installs only where
+//! BYOND still leaks.
 //!
 //! Safe: both blocks are freed after their last use.
 
@@ -21,8 +23,7 @@ pub static SHA1LEAK: Feature = Feature::fix(
     "sha1() frees its digest and file buffer",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-)
-.fixed_in(516_1690, "https://www.byond.com/forum/post/2993378");
+);
 
 /// `StringEditor::AddHex` (the editor, the bytes, their count).
 #[cfg(windows)]
@@ -30,14 +31,22 @@ type AddHex = unsafe extern "thiscall" fn(usize, usize, i32);
 #[cfg(target_os = "linux")]
 type AddHex = unsafe extern "C" fn(usize, usize, i32);
 
-/// BYOND's `AddHex`, and the C runtime's `fclose` and `free` (Windows: BYOND's, not Rust's).
-struct Found {
+type Free = unsafe extern "C" fn(usize);
+
+/// For the digest: BYOND's `AddHex` and the C runtime's `free` (Windows: BYOND's, not Rust's).
+struct Digest {
     add_hex: Foreign<AddHex>,
-    fclose: Foreign<unsafe extern "C" fn(usize) -> i32>,
-    free: Foreign<unsafe extern "C" fn(usize)>,
+    free: Foreign<Free>,
 }
 
-static FOUND: Installed<Found> = Installed::new();
+/// For the file: the C runtime's `fclose` and `free`.
+struct Closer {
+    fclose: Foreign<unsafe extern "C" fn(usize) -> i32>,
+    free: Foreign<Free>,
+}
+
+static DIGEST: Installed<Digest> = Installed::new();
+static CLOSER: Installed<Closer> = Installed::new();
 
 /// In place of `sha1()`'s hex of the digest: the hex, then the digest's free.
 #[cfg(windows)]
@@ -55,7 +64,7 @@ unsafe extern "C" fn add_hex(editor: usize, digest: usize, len: i32) {
 /// # Safety
 /// BYOND's `AddHex` arguments, with the digest SHA-1's finish returned.
 unsafe fn hex(editor: usize, digest: usize, len: i32) {
-    let found = FOUND.get();
+    let found = DIGEST.get();
     // SAFETY: BYOND's hex, then the free of the block SHA-1's finish allocated, which nothing else holds.
     unsafe {
         found.add_hex.get()(editor, digest, len);
@@ -65,7 +74,7 @@ unsafe fn hex(editor: usize, digest: usize, len: i32) {
 
 /// In place of the file branch's `fclose`: the close, then the free of the read buffer.
 extern "C" fn close(file: usize, buffer: usize) {
-    let found = FOUND.get();
+    let found = CLOSER.get();
     // SAFETY: BYOND's open file and its malloc'd read buffer, both done with.
     unsafe {
         found.fclose.get()(file);

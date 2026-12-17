@@ -8,7 +8,7 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
     // 516: mov eax,[ebx] ; add esp,10h ; lea edx,[eax-0ADh] ; cmp edx,38h ; ja ok ; sub esp,8 ; push message
     let hits =
-        core.find_all("8B 03 83 C4 10 8D 90 53 FF FF FF 83 FA 38 0F 87 ?? ?? ?? ?? 83 EC 08 68 ?? ?? ?? ?? 53 E8")?;
+        core.find_all("8B 03 83 C4 10 8D 90 ?? FF FF FF 83 FA 38 0F 87 ?? ?? ?? ?? 83 EC 08 68 ?? ?? ?? ?? 53 E8")?;
     let (at, lea, cmp) = if hits.is_empty() {
         // 515: ids are 8 lower and the layout inverted: lea edx,[eax-0A5h] ; cmp edx,36h ; jbe reject
         let at = core.find_unique(
