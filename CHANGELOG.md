@@ -2,6 +2,10 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
+## Unreleased
+
+- **BYOND 516.1692:** Adapts the dependency guards to the new executables.
+
 ## 8.2.2
 
 - **BYOND 516.1690 and 516.1691:** Marks relevant patches fixed as well as adapts patches to work with the new executables.

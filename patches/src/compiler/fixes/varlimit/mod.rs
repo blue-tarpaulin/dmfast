@@ -3,7 +3,7 @@
 //!
 //! A var path is an array of 12-byte elements (id, flags, extra). The `$loc` path is one element with id `locIdx`
 //! (0xFFD0) and the register flag set. Name ids count up from 0 and can reach `locIdx`, and the var reference codegen
-//! tests only the id, so that variable compiles as `.`. The fix also tests the register flag. BYOND 516.1689 through 516.1691
+//! tests only the id, so that variable compiles as `.`. The fix also tests the register flag. BYOND 516.1689 through 516.1692
 //! still compile the variable as `.`. The id, flag, and flags offset are read from the code that builds the `$loc`
 //! path. Once BYOND ships its fix, the
 //! old check is gone and this turns itself off.
