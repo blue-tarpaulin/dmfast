@@ -3,8 +3,8 @@
 Robusts BYOND's toolchain.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/speedup-1f0f8527-dark.svg">
-  <img alt="dmfast vs BYOND on an SS13 codebase: compile 3.0x faster on Windows and 7.4x on Linux; DreamDaemon time to world/New 8.7x and 3.7x faster; in-round CPU 31% less on Windows and 29% on Linux; 38% less map_cpu with 16 players on Windows and 36% on Linux; 67% less memory at world/New and 38% less in-round" src="docs/speedup-1f0f8527-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/speedup-7405e454-dark.svg">
+  <img alt="dmfast vs BYOND on an SS13 codebase: compile 2.7x faster on Windows and 2.6x on Linux; DreamDaemon time to world/New 8.0x and 3.9x faster; in-round CPU 20% less on Windows and 24% on Linux; 10% less map_cpu with 16 players on Windows and 19% on Linux; 67% less memory at world/New and 37% less in-round" src="docs/speedup-7405e454-light.svg">
 </picture>
 
 How much faster depends on your computer and codebase, but expect significant gains.

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="352" viewBox="0 0 848 352" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="dmfast vs stock BYOND 516.1693 on SS13 codebases: compile windows 2.7x faster; compile linux 2.6x faster; time to world/new windows 8.0x faster; time to world/new linux 3.9x faster; in-round cpu windows 20% less; in-round cpu linux 24% less; map_cpu, 16 players windows 10% less; map_cpu, 16 players linux 19% less; memory at world/new 67% less; memory in-round 37% less">
+  <text x="0" y="24" font-size="15" font-weight="600" fill="#1f2328">dmfast vs BYOND <tspan font-weight="400" fill="#59636e" font-size="13">lower is better</tspan></text>
+  <rect x="698" y="13" width="12" height="12" rx="2" fill="#d1d9e0"/>
+  <text x="715" y="24" font-size="12" fill="#59636e">stock</text>
+  <rect x="764" y="13" width="12" height="12" rx="2" fill="#2E46D5"/>
+  <text x="781" y="24" font-size="12" fill="#1f2328" font-weight="600">dmfast</text>
+  <rect x="16.0" y="96.0" width="32.4" height="190.0" rx="3" fill="#d1d9e0"/>
+  <rect x="52.4" y="215.6" width="32.4" height="70.4" rx="3" fill="#2E46D5"/>
+  <rect x="92.8" y="132.3" width="32.4" height="153.7" rx="3" fill="#d1d9e0"/>
+  <rect x="129.2" y="227.2" width="32.4" height="58.8" rx="3" fill="#2E46D5"/>
+  <rect x="183.6" y="96.0" width="32.4" height="190.0" rx="3" fill="#d1d9e0"/>
+  <rect x="220.0" y="262.2" width="32.4" height="23.8" rx="3" fill="#2E46D5"/>
+  <rect x="260.4" y="177.7" width="32.4" height="108.3" rx="3" fill="#d1d9e0"/>
+  <rect x="296.8" y="258.4" width="32.4" height="27.6" rx="3" fill="#2E46D5"/>
+  <rect x="351.2" y="121.6" width="32.4" height="164.4" rx="3" fill="#d1d9e0"/>
+  <rect x="387.6" y="154.1" width="32.4" height="131.9" rx="3" fill="#2E46D5"/>
+  <rect x="428.0" y="96.0" width="32.4" height="190.0" rx="3" fill="#d1d9e0"/>
+  <rect x="464.4" y="141.4" width="32.4" height="144.6" rx="3" fill="#2E46D5"/>
+  <rect x="518.8" y="150.1" width="32.4" height="135.9" rx="3" fill="#d1d9e0"/>
+  <rect x="555.2" y="163.5" width="32.4" height="122.5" rx="3" fill="#2E46D5"/>
+  <rect x="595.6" y="96.0" width="32.4" height="190.0" rx="3" fill="#d1d9e0"/>
+  <rect x="632.0" y="132.4" width="32.4" height="153.6" rx="3" fill="#2E46D5"/>
+  <rect x="686.4" y="196.4" width="32.4" height="89.6" rx="3" fill="#d1d9e0"/>
+  <rect x="722.8" y="256.6" width="32.4" height="29.4" rx="3" fill="#2E46D5"/>
+  <rect x="763.2" y="96.0" width="32.4" height="190.0" rx="3" fill="#d1d9e0"/>
+  <rect x="799.6" y="165.5" width="32.4" height="120.5" rx="3" fill="#2E46D5"/>
+  <text x="32.2" y="90.0" font-size="12" text-anchor="middle" fill="#59636e">16 s</text>
+  <text x="68.6" y="209.6" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">6.05 s</text>
+  <text x="68.6" y="175.6" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">2.7x</text>
+  <text x="68.6" y="189.6" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">faster</text>
+  <text x="50.4" y="303" font-size="12" text-anchor="middle" fill="#59636e">Windows</text>
+  <text x="109.0" y="126.3" font-size="12" text-anchor="middle" fill="#59636e">13 s</text>
+  <text x="145.4" y="221.2" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">5.06 s</text>
+  <text x="145.4" y="187.2" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">2.6x</text>
+  <text x="145.4" y="201.2" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">faster</text>
+  <text x="127.2" y="303" font-size="12" text-anchor="middle" fill="#59636e">Linux</text>
+  <text x="199.8" y="90.0" font-size="12" text-anchor="middle" fill="#59636e">6.52 s</text>
+  <text x="236.2" y="256.2" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">0.82 s</text>
+  <text x="236.2" y="222.2" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">8.0x</text>
+  <text x="236.2" y="236.2" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">faster</text>
+  <text x="218.0" y="303" font-size="12" text-anchor="middle" fill="#59636e">Windows</text>
+  <text x="276.6" y="171.7" font-size="12" text-anchor="middle" fill="#59636e">3.71 s</text>
+  <text x="313.0" y="252.4" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">0.95 s</text>
+  <text x="313.0" y="218.4" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">3.9x</text>
+  <text x="313.0" y="232.4" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">faster</text>
+  <text x="294.8" y="303" font-size="12" text-anchor="middle" fill="#59636e">Linux</text>
+  <text x="367.4" y="115.6" font-size="12" text-anchor="middle" fill="#59636e">21 s</text>
+  <text x="403.8" y="148.1" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">17 s</text>
+  <text x="403.8" y="114.1" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">20%</text>
+  <text x="403.8" y="128.1" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="385.6" y="303" font-size="12" text-anchor="middle" fill="#59636e">Windows</text>
+  <text x="444.2" y="90.0" font-size="12" text-anchor="middle" fill="#59636e">24 s</text>
+  <text x="480.6" y="135.4" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">18 s</text>
+  <text x="480.6" y="101.4" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">24%</text>
+  <text x="480.6" y="115.4" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="462.4" y="303" font-size="12" text-anchor="middle" fill="#59636e">Linux</text>
+  <text x="535.0" y="144.1" font-size="12" text-anchor="middle" fill="#59636e">3.87</text>
+  <text x="571.4" y="157.5" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">3.49</text>
+  <text x="571.4" y="123.5" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">10%</text>
+  <text x="571.4" y="137.5" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="553.2" y="303" font-size="12" text-anchor="middle" fill="#59636e">Windows</text>
+  <text x="611.8" y="90.0" font-size="12" text-anchor="middle" fill="#59636e">5.41</text>
+  <text x="648.2" y="126.4" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">4.37</text>
+  <text x="648.2" y="92.4" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">19%</text>
+  <text x="648.2" y="106.4" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="630.0" y="303" font-size="12" text-anchor="middle" fill="#59636e">Linux</text>
+  <text x="702.6" y="190.4" font-size="12" text-anchor="middle" fill="#59636e">690 MB</text>
+  <text x="739.0" y="250.6" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">227 MB</text>
+  <text x="739.0" y="216.6" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">67%</text>
+  <text x="739.0" y="230.6" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="720.8" y="303" font-size="12" text-anchor="middle" fill="#59636e">at world/New</text>
+  <text x="779.4" y="90.0" font-size="12" text-anchor="middle" fill="#59636e">1.46 GB</text>
+  <text x="815.8" y="159.5" font-size="12" text-anchor="middle" font-weight="600" fill="#1f2328">928 MB</text>
+  <text x="815.8" y="125.5" font-size="14" text-anchor="middle" font-weight="700" fill="#2E46D5">37%</text>
+  <text x="815.8" y="139.5" font-size="11" text-anchor="middle" font-weight="700" fill="#2E46D5">less</text>
+  <text x="797.6" y="303" font-size="12" text-anchor="middle" fill="#59636e">In-round</text>
+  <text x="88.8" y="322" font-size="13" font-weight="600" text-anchor="middle" fill="#1f2328">Compile</text>
+  <text x="256.4" y="322" font-size="13" font-weight="600" text-anchor="middle" fill="#1f2328">Time to world/New</text>
+  <text x="424.0" y="322" font-size="13" font-weight="600" text-anchor="middle" fill="#1f2328">In-round CPU</text>
+  <text x="591.6" y="322" font-size="13" font-weight="600" text-anchor="middle" fill="#1f2328">map_cpu, 16 players</text>
+  <text x="759.2" y="322" font-size="13" font-weight="600" text-anchor="middle" fill="#1f2328">Memory</text>
+  <line x1="0" y1="286.5" x2="848" y2="286.5" stroke="#d1d9e0"/>
+  <text x="0" y="344" font-size="11" fill="#59636e">dmfast 8.2 vs BYOND 516.1693. In-round CPU: processor time Daemon used in 5m of a loaded round.</text>
+</svg>
