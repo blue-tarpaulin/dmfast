@@ -25,7 +25,8 @@ pub static CALLLEAK: Feature = Feature::fix(
     Tier::Safe,
     install!(windows: install, linux: install),
 )
-.since(516_1648);
+.since(516_1648)
+.fixed_in(516_1693, "https://www.byond.com/forum/post/2993728");
 
 fn install(cx: &Ctx) -> Result<String> {
     let mut parts = cx.parts();

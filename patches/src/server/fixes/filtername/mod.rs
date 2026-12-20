@@ -26,7 +26,8 @@ pub static FILTERNAME: Feature = Feature::fix(
     "a named filter added to filters replaces the one of that name",
     Tier::Extended,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1693, "https://www.byond.com/forum/post/2993729");
 
 /// Appends a filter id to a filter chain: the new chain.
 type Append = unsafe extern "C" fn(u32, u32) -> u32;

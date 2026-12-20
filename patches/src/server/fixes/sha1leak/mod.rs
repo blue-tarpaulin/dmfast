@@ -23,7 +23,8 @@ pub static SHA1LEAK: Feature = Feature::fix(
     "sha1() frees its digest and file buffer",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1693, "https://www.byond.com/forum/post/2993730");
 
 /// `StringEditor::AddHex` (the editor, the bytes, their count).
 #[cfg(windows)]

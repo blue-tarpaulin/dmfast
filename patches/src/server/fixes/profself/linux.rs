@@ -4,7 +4,7 @@
 use super::{MESSAGE, is_message, move_test};
 use crate::base::code::{hx, trampoline};
 use crate::base::feature::Ctx;
-use crate::base::{Result, ensure};
+use crate::base::{Result, bail, ensure};
 
 /// The recursion test: sub word [counter],1 ; mov eax,[flags] ; jne ok ; test al,2 ; je error ;
 /// ok: mov esi,[current frame] ; test eax,10000h ; jne block ; join: mov eax,[ebp+x]
@@ -33,12 +33,29 @@ const BLOCK: &str = "8D BD ?? ?? ?? ?? 83 EC 0C 57 E8 ?? ?? ?? ?? 8B 35 ?? ?? ??
     66 0F D6 43 ?? 8B 35 ?? ?? ?? ?? F3 0F 7E ?? ?? ?? ?? ?? 8B 46 ?? 66 0F D6 ?? ?? ?? ?? ?? 85 C0 \
     0F 85 ?? ?? ?? ?? 83 EC 0C 57 E8 ?? ?? ?? ?? F3 0F 7E 85 ?? ?? ?? ?? 8B 35 ?? ?? ?? ?? 83 C4 0C \
     66 0F D6 46 ?? E9 ?? ?? ?? ??";
-/// The block's exits (rel32 fields): `jne join` (the real-time clock is set) and the final `jmp join`.
-const EXITS: [usize; 2] = [290, 326];
-/// The block's clock call field, and its store of the frame's self-time clock (`movq [esi+self],xmm`: ModRM, disp).
+/// BYOND 516.1693's block: the same, with the overtime charge moved out of line (a `jne` to it, which comes back to
+/// the self-time store).
+const BLOCK_OUT_OF_LINE: &str = "8D BD ?? ?? ?? ?? 83 EC 0C 57 E8 ?? ?? ?? ?? 8B 35 ?? ?? ?? ?? F3 0F 7E 85 ?? ?? ?? ?? 83 C4 \
+    0C 8B 46 ?? 0F 29 85 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 83 EC 0C FF 30 E8 ?? ?? ?? ?? 89 C3 83 \
+    C4 10 85 C0 0F 84 ?? ?? ?? ?? A1 ?? ?? ?? ?? 83 EC 0C 8B 40 ?? FF B0 ?? ?? ?? ?? FF B0 ?? ?? ?? ?? FF B5 ?? ?? \
+    ?? ?? FF B5 ?? ?? ?? ?? 57 E8 ?? ?? ?? ?? 83 C4 10 FF B5 ?? ?? ?? ?? FF B5 ?? ?? ?? ?? FF 73 ?? FF 73 ?? 57 E8 ?? \
+    ?? ?? ?? F3 0F 7E 85 ?? ?? ?? ?? 83 C4 1C 66 0F D6 43 ?? E8 ?? ?? ?? ?? 8B 35 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? \
+    F3 0F 7E B5 ?? ?? ?? ?? 8B 46 ?? 66 0F D6 B6 ?? ?? ?? ?? 85 C0 0F 85 ?? ?? ?? ?? 83 EC 0C 57 E8 ?? ?? ?? ?? F3 0F \
+    7E 85 ?? ?? ?? ?? 8B 35 ?? ?? ?? ?? 83 C4 0C 66 0F D6 46 ?? E9 ?? ?? ?? ??";
+/// A block form's exits (rel32 fields: `jne join`, the real-time clock is set, and the final `jmp join`) and its store
+/// of the frame's self-time clock (`movq [esi+self],xmm`: ModRM, disp).
+struct Form {
+    block: &'static str,
+    exits: [usize; 2],
+    self_modrm: usize,
+    self_disp: usize,
+}
+const FORMS: [Form; 2] = [
+    Form { block: BLOCK, exits: [290, 326], self_modrm: 281, self_disp: 282 },
+    Form { block: BLOCK_OUT_OF_LINE, exits: [205, 241], self_modrm: 196, self_disp: 197 },
+];
+/// The block's clock call field.
 const CLOCK: usize = 11;
-const SELF_MODRM: usize = 281;
-const SELF_DISP: usize = 282;
 /// Frame setup for a new frame with profiling on: count the call ; call Now ; store the real start ;
 /// mov ebx,[frame] ; call CpuClock ; movq xmm0,[ebp+x] ; add esp,0Ch ; movq [ebx+total],xmm0 ; jmp done
 const SETUP: &str = "8B 06 83 EC 0C FF 30 E8 ?? ?? ?? ?? 83 C4 10 85 C0 74 03 83 00 01 8D BD ?? ?? ?? ?? 83 EC 0C 8B \
@@ -63,15 +80,17 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
         "recursion test: the error path doesn't raise \"{}\"",
         String::from_utf8_lossy(MESSAGE)
     );
-    core.require(block, BLOCK, "profiler entry block")?;
+    let Some(form) = FORMS.iter().find(|f| core.is_at(block, f.block).unwrap_or(false)) else {
+        bail!("profiler entry block: not as expected");
+    };
     ensure!(
-        EXITS.iter().all(|&rel| core.rel32(block + rel).is_ok_and(|t| t == join)),
+        form.exits.iter().all(|&rel| core.rel32(block + rel).is_ok_and(|t| t == join)),
         "profiler entry block: does not return to the join"
     );
     let clock = core.rel32(block + CLOCK)?;
-    let modrm = core.u8_at(block + SELF_MODRM)?;
+    let modrm = core.u8_at(block + form.self_modrm)?;
     ensure!(modrm & 0xC7 == 0x86, "profiler entry block: self-time clock store not as expected");
-    let self_clock = core.u32_at(block + SELF_DISP)?;
+    let self_clock = core.u32_at(block + form.self_disp)?;
 
     let setup = core.find_unique(SETUP, "frame setup profiler clocks")?;
     ensure!(core.rel32(setup + SETUP_CLOCK)? == clock, "frame setup: not the profiler's clock");

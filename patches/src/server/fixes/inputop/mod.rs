@@ -23,7 +23,8 @@ pub static INPUTOP: Feature = Feature::fix(
     "overloaded >> input doesn't write through a stale pointer",
     Tier::Safe,
     install!(windows: windows::install, linux: linux::install),
-);
+)
+.fixed_in(516_1693, "https://www.byond.com/forum/post/2993733");
 
 /// Turns the route's `mov eax,[ebp+stale]` at `at` into `lea eax,[ebp+args]`, with the array's displacement read at
 /// `disp`.

@@ -26,7 +26,8 @@ pub static OUTPUTLEAK: Feature = Feature::fix(
     Tier::Safe,
     install!(windows: install, linux: install),
 )
-.since(516_1665);
+.since(516_1665)
+.fixed_in(516_1693, "https://www.byond.com/forum/post/2993734");
 
 fn install(cx: &Ctx) -> Result<String> {
     let release = values::release(cx)?;
