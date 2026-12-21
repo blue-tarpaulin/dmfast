@@ -5,6 +5,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 ## Unreleased
 
 - **New fix:** `lumgender` (safe): a type with `luminosity` of 8 or more no longer changes its `gender`.
+- **New fix:** `jsonkeys` (safe): `json_encode()` quotes number keys, so lists and alists with numbers as keys encode to valid JSON.
 
 ## 8.2.4
 

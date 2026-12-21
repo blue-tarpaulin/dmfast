@@ -1,0 +1,51 @@
+// json_encode() wrote a number used as an object key without quotes, which isn't valid JSON (forum report 2459160).
+/datum/foo
+
+/proc/show(label, value, flags)
+	var/json
+	try
+		json = json_encode(value, flags)
+	catch
+		world.log << "[label]: error"
+		return
+	// Not-a-number's text differs between Windows and Linux.
+	json = replacetext(json, "-nan(ind)", "nan")
+	json = replacetext(json, "-nan", "nan")
+	var/back
+	try
+		var/list/L = json_decode(json)
+		back = ""
+		for(var/key in L)
+			back += istext(key) ? "'[key]' " : "[isnull(key) ? "null" : key] "
+	catch
+		back = "invalid"
+	world.log << "[label]: [json] => [back]"
+
+/world/New()
+	var/inf = 1.#INF
+	var/datum/foo/D = new
+	show("report", list("test" = 123, 2))
+	show("first", list(2, "a" = 1))
+	show("integers", list("a" = 1, 0, -3, 16777216))
+	show("fractions", list("a" = 1, 2.5, -0.000001, 1/3))
+	show("large", list("a" = 1, 123456789, -1e30))
+	show("infinite", list("a" = 1, inf, -inf))
+	show("nan", list("a" = 1, inf - inf))
+	show("alist", alist(1 = 2, 2.5 = "x", "s" = 3, -7 = 1, 1e30 = 2))
+	show("alist values", alist(5 = list("q" = "a", 2), 6 = 7))
+	show("nested", list("a" = list("b" = 1, 7), "c" = list(list("d" = 1, 8))))
+	show("pretty", list("test" = 123, 2), JSON_PRETTY_PRINT)
+	show("pretty alist", alist(1 = 2, "a" = 3), JSON_PRETTY_PRINT)
+	// Flag 2 refuses keys that aren't text.
+	show("flag 2", list("test" = 123, 2), 2)
+	// Unchanged: numbers as values, and keys that were already strings.
+	show("array", list(1, 2.5, -3, inf))
+	show("values", list("a" = 1, "b" = -2.5, "c" = inf))
+	show("text keys", list("2" = 3, "a\"b" = "4", "", null))
+	show("other keys", list("a" = 1, /datum/foo, /proc/show, D, list(1)))
+	var/list/assoc = list()
+	assoc[D] = 1
+	assoc[/obj] = 2
+	show("assoc", assoc)
+	show("alist null", alist(null = 4, "s" = 3))
+	shutdown()

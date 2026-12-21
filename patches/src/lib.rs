@@ -76,6 +76,7 @@ pub static FEATURES: &[&Feature] = &[
     // DreamDaemon bug fixes.
     &server::fixes::urlcrlf::URLCRLF,
     &server::fixes::jsonutf::JSONUTF,
+    &server::fixes::jsonkeys::JSONKEYS,
     &server::fixes::num2sig::NUM2SIG,
     &server::fixes::nulldiv::NULLDIV,
     &server::fixes::minmax::MINMAX,

@@ -14,6 +14,7 @@ pub mod iconchain;
 pub mod iconwrap;
 pub mod initvar;
 pub mod inputop;
+pub mod jsonkeys;
 pub mod jsonutf;
 pub mod lumgender;
 pub mod minmax;

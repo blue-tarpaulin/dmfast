@@ -1,0 +1,25 @@
+report: {"test":123,"2":null} => 'test' '2' 
+first: {"2":null,"a":1} => '2' 'a' 
+integers: {"a":1,"0":null,"-3":null,"16777216":null} => 'a' '0' '-3' '16777216' 
+fractions: {"a":1,"2.5":null,"-1e-06":null,"0.333333":null} => 'a' '2.5' '-1e-06' '0.333333' 
+large: {"a":1,"1.23457e+08":null,"-1e+30":null} => 'a' '1.23457e+08' '-1e+30' 
+infinite: {"a":1,"inf":null,"-inf":null} => 'a' 'inf' '-inf' 
+nan: {"a":1,"nan":null} => 'a' 'nan' 
+alist: {"s":3,"-7":1,"1":2,"2.5":"x","1e+30":2} => 's' '-7' '1' '2.5' '1e+30' 
+alist values: {"5":{"q":"a","2":null},"6":7} => '5' '6' 
+nested: {"a":{"b":1,"7":null},"c":[{"d":1,"8":null}]} => 'a' 'c' 
+pretty: {
+	"test": 123, 
+	"2": null
+} => 'test' '2' 
+pretty alist: {
+	"a": 3, 
+	"1": 2
+} => 'a' '1' 
+flag 2: error
+array: [1,2.5,-3,{"__number__":"Infinity"}] => 1 2.5 -3 inf 
+values: {"a":1,"b":-2.5,"c":{"__number__":"Infinity"}} => 'a' 'b' 'c' 
+text keys: {"2":3,"a\"b":"4","":null,"":null} => '2' 'a"b' '' 
+other keys: {"a":1,"/datum/foo":null,"/proc/show":null,"/datum/foo":null,"/list":null} => 'a' '/datum/foo' '/proc/show' '/list' 
+assoc: {"/datum/foo":1,"/obj":2} => '/datum/foo' '/obj' 
+alist null: {"null":4,"s":3} => 'null' 's' 
