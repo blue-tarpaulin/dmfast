@@ -1,0 +1,145 @@
+// Text procs given an End before the Start. BYOND's _char procs lose End on non-ASCII text: they behave as if the
+// range ran to the end of the string. splicetext() and splicetext_char() should swap the two positions, as documented.
+// With the fix every _char proc on non-ASCII text does what the byte proc does on ASCII text of the same shape.
+var/list/swaps = list("a" = "é", "b" = "ж", "c" = "中", "d" = "😀", "A" = "É", "B" = "Ж")
+var/list/wrong = list()
+var/list/checked = list()
+
+// `s` with every letter (or every letter but `a` and `A`) made non-ASCII: the same shape.
+/proc/u(s, mixed)
+	. = ""
+	for(var/i in 1 to length(s))
+		var/c = copytext(s, i, i + 1)
+		. += (mixed && (c == "a" || c == "A")) || !swaps[c] ? c : swaps[c]
+
+/proc/str(v)
+	if(isnull(v))
+		return "null"
+	if(istype(v, /list))
+		var/list/l = v
+		var/list/parts = list()
+		for(var/part in l)
+			parts += str(part)
+		return "([parts.Join(",")])"
+	return "[v]"
+
+/proc/mapped(v, mixed)
+	if(istype(v, /list))
+		var/list/l = v
+		. = list()
+		for(var/part in l)
+			. += u(part, mixed)
+		return
+	return istext(v) ? u(v, mixed) : v
+
+/proc/check(name, want, got, info)
+	checked[name] += 1
+	if(str(want) != str(got) || !cmptextEx(str(want), str(got)))
+		wrong[name] += 1
+		if(wrong[name] == 1)
+			world.log << "[name] [info]: want [str(want)], got [str(got)]"
+
+// Offsets within the string (0 is its end), so only the order of Start and End differs from an ordinary range.
+/proc/offsets(n)
+	. = list()
+	for(var/i in -n to n + 1)
+		. += i
+
+// Where an offset in a string of length `n` is: 1 to n + 1.
+/proc/position(i, n)
+	return i > 0 ? i : n + 1 + i
+
+/proc/equivalence()
+	var/list/subjects = list("", "a", "abBacd", "aabbab", "dddab")
+	var/list/needles = list("", "a", "A", "ab", "aB", "d", "ba", "abBacd", "x")
+	var/list/patterns = list("a", "ab", "a|d")
+	for(var/mixed in 0 to 1)
+		for(var/s in subjects)
+			var/us = u(s, mixed)
+			for(var/i in offsets(length(s)))
+				for(var/j in offsets(length(s)))
+					var/at = "('[s]', [i], [j])"
+					check("copytext_char", mapped(copytext(s, i, j), mixed), copytext_char(us, i, j), at)
+					for(var/ins in list("", "!", "bd"))
+						try
+							check("splicetext_char", mapped(splicetext(s, i, j, ins), mixed), splicetext_char(us, i, j, u(ins, mixed)), at)
+						catch(var/exception/e)
+							check("splicetext_char", "no error", e.name, at)
+					for(var/needle in needles)
+						var/un = u(needle, mixed)
+						var/n = "('[s]', '[needle]', [i], [j])"
+						check("findtext_char", findtext(s, needle, i, j), findtext_char(us, un, i, j), n)
+						check("findtextEx_char", findtextEx(s, needle, i, j), findtextEx_char(us, un, i, j), n)
+						check("findlasttext_char", findlasttext(s, needle, i, j), findlasttext_char(us, un, i, j), n)
+						check("findlasttextEx_char", findlasttextEx(s, needle, i, j), findlasttextEx_char(us, un, i, j), n)
+						check("replacetext_char", mapped(replacetext(s, needle, "B!", i, j), mixed), replacetext_char(us, un, u("B!", mixed), i, j), n)
+						check("replacetextEx_char", mapped(replacetextEx(s, needle, "B!", i, j), mixed), replacetextEx_char(us, un, u("B!", mixed), i, j), n)
+						// Older builds split non-ASCII text by "" into bytes, a separate bug.
+						if(needle != "")
+							check("splittext_char", mapped(splittext(s, needle, i, j), mixed), splittext_char(us, un, i, j), n)
+							check("splittext_char with delimiters", mapped(splittext(s, needle, i, j, 1), mixed), splittext_char(us, un, i, j, 1), n)
+					for(var/p in patterns)
+						var/up = u(p, mixed)
+						var/n = "('[s]', /[p]/, [i], [j])"
+						check("findtext_char with a regex", findtext(s, regex(p), i, j), findtext_char(us, regex(up), i, j), n)
+						check("replacetext_char with a regex", mapped(replacetext(s, regex(p, "g"), "B!", i, j), mixed), replacetext_char(us, regex(up, "g"), u("B!", mixed), i, j), n)
+						// With a regex, a Start past the first character is a separate BYOND bug in splittext_char().
+						if(position(i, length(s)) == 1 || position(j, length(s)) < position(i, length(s)))
+							check("splittext_char with a regex", mapped(splittext(s, regex(p), i, j), mixed), splittext_char(us, regex(up), i, j), n)
+						var/regex/a = regex(p)
+						var/regex/b = regex(up)
+						var/found = a.Find(s, i, j)
+						check("regex.Find_char", list(found, a.index, a.next, mapped(a.match, mixed)), list(b.Find_char(us, i, j), b.index, b.next, b.match), n)
+						check("regex.Replace_char", mapped(a.Replace(s, "B!", i, j), mixed), b.Replace_char(us, u("B!", mixed), i, j), n)
+	for(var/name in checked)
+		world.log << "[name]: [wrong[name] || 0] wrong of [checked[name]]"
+
+// splicetext(), by the reference: positions from the start (0: the end; negative: from the end), clamped, and the
+// text between the two cut whichever comes first. End 0 is the end of the string.
+/proc/spliced(s, i, j, ins)
+	var/n = length(s)
+	var/a = i > 0 ? min(i, n + 1) : max(n + 1 + i, 1)
+	var/b = j > 0 ? min(j, n + 1) : j ? max(n + 1 + j, 1) : n + 1
+	return copytext(s, 1, min(a, b)) + ins + copytext(s, max(a, b))
+
+/proc/splices()
+	for(var/s in list("", "a", "abcdef"))
+		for(var/i in list(-99, -7, -6, -4, -2, -1, 0, 1, 2, 3, 4, 6, 7, 8, 99))
+			for(var/j in list(-99, -7, -6, -4, -2, -1, 0, 1, 2, 3, 4, 6, 7, 8, 99))
+				var/at = "('[s]', [i], [j])"
+				try
+					check("splicetext", spliced(s, i, j, "!"), splicetext(s, i, j, "!"), at)
+				catch(var/exception/e)
+					check("splicetext", "no error", e.name, at)
+	world.log << "splicetext: [wrong["splicetext"] || 0] wrong of [checked["splicetext"]]"
+
+#define SHOW(x) try{world.log << "[#x] = '[str(x)]'"}catch(var/exception/e##x){world.log << "[#x]: [e##x.name]"}
+/proc/show(label, v)
+	world.log << "[label] = '[str(v)]'"
+
+/world/New()
+	equivalence()
+	splices()
+	show("copytext_char 4,2", copytext_char("é中cdef", 4, 2))
+	show("findtext_char 4,2", findtext_char("é中cdef", "d", 4, 2))
+	show("findlasttext_char 2,4", findlasttext_char("é中cdef", "e", 2, 4))
+	show("replacetext_char 4,2", replacetext_char("é中cdef", "d", "!", 4, 2))
+	try
+		show("splicetext 4,2", splicetext("abcdef", 4, 2, "!"))
+		show("splicetext_char 4,2", splicetext_char("é中ab", 4, 2, "!"))
+		show("splicetext 0,2", splicetext("abcdef", 0, 2, "!"))
+		show("splicetext_char past the end", splicetext_char("é中cdef", 10, 3, "!"))
+		show("splicetext_char -2,-4", splicetext_char("é中cdef", -2, -4, "!"))
+	catch(var/exception/e)
+		world.log << "splicetext: [e.name]"
+	// Ranges in order, and empty ones, are unchanged.
+	show("copytext_char 2,4", copytext_char("é中cdef", 2, 4))
+	show("splicetext_char 2,4", splicetext_char("é中cdef", 2, 4, "!"))
+	show("splicetext_char 3,3", splicetext_char("é中cdef", 3, 3, "!"))
+	show("splicetext_char 3,0", splicetext_char("é中cdef", 3, 0, "!"))
+	// Text that isn't text is as before.
+	try
+		show("splicetext a number", splicetext(5, 4, 2, "!"))
+	catch(var/exception/e2)
+		world.log << "splicetext a number: [e2.name]"
+	shutdown()

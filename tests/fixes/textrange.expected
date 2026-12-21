@@ -1,0 +1,30 @@
+copytext_char: 0 wrong of 1112
+splicetext_char: 0 wrong of 3336
+findtext_char: 0 wrong of 10008
+findtextEx_char: 0 wrong of 10008
+findlasttext_char: 0 wrong of 10008
+findlasttextEx_char: 0 wrong of 10008
+replacetext_char: 0 wrong of 10008
+replacetextEx_char: 0 wrong of 10008
+splittext_char: 0 wrong of 8896
+splittext_char with delimiters: 0 wrong of 8896
+findtext_char with a regex: 0 wrong of 3336
+replacetext_char with a regex: 0 wrong of 3336
+splittext_char with a regex: 0 wrong of 1944
+regex.Find_char: 0 wrong of 3336
+regex.Replace_char: 0 wrong of 3336
+splicetext: 0 wrong of 675
+copytext_char 4,2 = ''
+findtext_char 4,2 = '0'
+findlasttext_char 2,4 = '0'
+replacetext_char 4,2 = 'é中cdef'
+splicetext 4,2 = 'a!def'
+splicetext_char 4,2 = 'é!b'
+splicetext 0,2 = 'a!'
+splicetext_char past the end = 'é中!'
+splicetext_char -2,-4 = 'é中!ef'
+copytext_char 2,4 = '中c'
+splicetext_char 2,4 = 'é!def'
+splicetext_char 3,3 = 'é中!cdef'
+splicetext_char 3,0 = 'é中!'
+splicetext a number = '!'
