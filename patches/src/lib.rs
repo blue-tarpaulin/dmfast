@@ -113,6 +113,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::importfile::IMPORTFILE,
     &server::fixes::awaitcall::AWAIT,
     &server::fixes::lumgender::LUMGENDER,
+    &server::fixes::jpegsize::JPEGSIZE,
     &server::offline::OFFLINE,
     // Fixes for both programs.
     &common::fixes::inodes::INODES,

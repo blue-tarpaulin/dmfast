@@ -9,6 +9,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `errorcall` (safe): procs called from `world/Error` while it handles a stack overflow now return to it (BYOND 516.1667 and later).
 - **New fix:** `dirremove` (safe): removing `null`, `0`, or `""` from a savefile's `dir` no longer wipes the savefile.
 - **New fix:** `importfile` (safe, Linux): `savefile.ImportText()` from a file no longer crashes DreamDaemon on BYOND 516.1690 and later.
+- **New fix:** `jpegsize` (safe, Linux): `Width()` and `Height()` of a JPEG icon give its size instead of 0.
 
 ## 8.2.4
 

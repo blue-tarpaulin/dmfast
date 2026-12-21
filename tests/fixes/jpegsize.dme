@@ -1,0 +1,110 @@
+// jpegsize: Width() and Height() of a JPEG icon are its size; stock Linux gives 0.
+
+/proc/show(name, icon/I)
+	var/w = I.Width()
+	var/h = I.Height()
+	var/line = "[name]: [w]x[h]"
+	if(w && h)
+		line += " [I.GetPixel(1, h)] [I.GetPixel(w, h)] [I.GetPixel(1, 1)] [I.GetPixel(w, 1)] [isnull(I.GetPixel(w + 1, 1))]"
+	else
+		line += " [I.GetPixel(1, 1)]"
+	world.log << line
+
+/proc/ops(name, jpg)
+	var/icon/I = icon(jpg)
+	I.Scale(64, 24)
+	show("[name] Scale", I)
+	I = icon(jpg)
+	I.Crop(9, 1, 24, 12)
+	show("[name] Crop", I)
+	I = icon(jpg)
+	I.Crop(-3, -3, 40, 20)
+	show("[name] Crop larger", I)
+	I = icon(jpg)
+	I.Blend(rgb(16, 16, 16), ICON_SUBTRACT)
+	show("[name] Blend color", I)
+	I = icon(jpg)
+	I.Flip(NORTH)
+	show("[name] Flip", I)
+	I = icon(jpg)
+	I.DrawBox("#123456", 1, 1, 4, 4)
+	show("[name] DrawBox", I)
+	I = icon(jpg)
+	I.SwapColor("#ffffff", "#808080")
+	show("[name] SwapColor", I)
+	I = icon(jpg)
+	I.Insert(icon(jpg), "a")
+	show("[name] Insert", icon(I, "a"))
+	I = icon(jpg)
+	I.Scale(64, 64)
+	I.Blend(icon(jpg), ICON_OVERLAY, 9, 9)
+	show("[name] Blend jpg", I)
+	fcopy(icon(jpg), "[name].dmi")
+	show("[name] as dmi", icon(file("[name].dmi")))
+
+// A file BYOND can't decode, or only partly: its size (null: any), then reads and operations, which must return.
+/proc/broken(name, w, h)
+	var/icon/I = icon(file("jpegsize-[name].jpg"))
+	var/got_w = I.Width()
+	var/got_h = I.Height()
+	I.GetPixel(1, 1)
+	var/list/states = icon_states(I)
+	var/icon/a = icon(I)
+	a.Scale(32, 32)
+	a.Blend(rgb(1, 1, 1), ICON_ADD)
+	a.GetPixel(1, 1)
+	a = icon(I)
+	a.Crop(1, 1, 8, 8)
+	fcopy(a, "broken-[name].dmi")
+	if(!islist(states) || (!isnull(w) && (got_w != w || got_h != h)))
+		return "[name] [got_w]x[got_h]; "
+
+/proc/broken_files()
+	. = ""
+	. += broken("cut", 32, 16) // cut off in its pixels: libjpeg fills in the rest
+	. += broken("cutprog", 48, 32)
+	. += broken("header", 0, 0) // cut off in its header
+	. += broken("garbage", 0, 0)
+	. += broken("cmyk", 0, 0) // BYOND can't decode CMYK pixels
+	. += broken("tail", null, null) // a bad marker after the pixels
+
+/world/New()
+	..()
+	if(world.params["broken"] == "1") // the second server (below)
+		text2file("[broken_files()]end", "broken.txt")
+		shutdown()
+		return
+	show("rsc baseline", icon('jpegsize-base.jpg'))
+	show("rsc progressive", icon('jpegsize-prog.jpg'))
+	show("rsc gray", icon('jpegsize-gray.jpg'))
+	show("rsc 4:2:0", icon('jpegsize-odd.jpg'))
+	for(var/name in list("base", "prog", "gray", "odd"))
+		var/path = "jpegsize-[name].jpg"
+		show("file [name]", icon(file(path)))
+		fcopy(path, "copy-[name].jpg")
+		show("copied [name]", icon(file("copy-[name].jpg")))
+		show("fcopy_rsc [name]", icon(fcopy_rsc(file("copy-[name].jpg"))))
+		show("new [name]", new /icon(file(path)))
+		world.log << "states [name]: [length(icon_states(icon(file(path))))]"
+	ops("rsc", 'jpegsize-base.jpg')
+	ops("file", file("jpegsize-prog.jpg"))
+	var/obj/o = new
+	o.icon = 'jpegsize-odd.jpg'
+	show("obj icon", icon(o.icon))
+	// Controls: a PNG, no icon, and a file that isn't there.
+	show("png", icon('jpegsize-png.png'))
+	show("null", icon(null))
+	show("missing", icon(file("jpegsize-missing.jpg")))
+	// Broken files, in a second server so that what BYOND prints about them stays out of this log. Linux only: stock
+	// Windows hangs on a truncated JPEG and crashes on a CMYK one. dmfast keeps its library out of children's
+	// LD_PRELOAD, so the second server gets back the one this server has loaded, if any.
+	if(world.system_type == UNIX)
+		fcopy("jpegsize.dmb", "broken.dmb")
+		fcopy("jpegsize.rsc", "broken.rsc")
+		var/code = shell("timeout 30 env LD_PRELOAD=\"$(grep -o -m1 '/.*/libdmfast.so' /proc/$PPID/maps)\" \
+			/proc/$PPID/exe broken.dmb -invisible -trusted -ip 127.0.0.1 -params broken=1 > broken.out 2>&1")
+		var/result = file2text("broken.txt")
+		if(code || result != "end\n") // text2file() ends the text with a newline
+			world.log << "broken files: exit [code]: [result]"
+	world.log << "done"
+	shutdown()

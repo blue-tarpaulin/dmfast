@@ -1,0 +1,49 @@
+rsc baseline: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc progressive: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc gray: 16x48 #ffffff #000000 #ffffff #000000 1
+rsc 4:2:0: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+file base: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+copied base: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+fcopy_rsc base: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+new base: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+states base: 1
+file prog: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+copied prog: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+fcopy_rsc prog: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+new prog: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+states prog: 1
+file gray: 16x48 #ffffff #000000 #ffffff #000000 1
+copied gray: 16x48 #ffffff #000000 #ffffff #000000 1
+fcopy_rsc gray: 16x48 #ffffff #000000 #ffffff #000000 1
+new gray: 16x48 #ffffff #000000 #ffffff #000000 1
+states gray: 1
+file odd: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+copied odd: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+fcopy_rsc odd: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+new odd: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+states odd: 1
+rsc Scale: 64x24 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc Crop: 16x12 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc Crop larger: 44x24     1
+rsc Blend color: 32x16 #ee0000 #00ef00 #efefef #0000ee 1
+rsc Flip: 32x16 #ffffff #0000fe #fe0000 #00ff01 1
+rsc DrawBox: 32x16 #fe0000 #00ff01 #123456 #0000fe 1
+rsc SwapColor: 32x16 #fe0000 #00ff01 #808080 #0000fe 1
+rsc Insert: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc Blend jpg: 64x64 #fe0000 #00ff01 #ffffff #0000fe 1
+rsc as dmi: 32x16 #fe0000 #00ff01 #ffffff #0000fe 1
+file Scale: 64x24 #fe0000 #00ff01 #ffffff #0000fe 1
+file Crop: 16x12 #ffffff #ffffff #ffffff #ffffff 1
+file Crop larger: 44x24  #00ff01   1
+file Blend color: 48x32 #ee0000 #00ef00 #efefef #0000ee 1
+file Flip: 48x32 #ffffff #0000fe #fe0000 #00ff01 1
+file DrawBox: 48x32 #fe0000 #00ff01 #123456 #0000fe 1
+file SwapColor: 48x32 #fe0000 #00ff01 #808080 #0000fe 1
+file Insert: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+file Blend jpg: 64x64 #fe0000 #00ff01 #ffffff #0000fe 1
+file as dmi: 48x32 #fe0000 #00ff01 #ffffff #0000fe 1
+obj icon: 37x11 #fe0000 #00ff01 #ffffff #0000fe 1
+png: 24x12 #ff0000 #00ff00 #ffffff #0000ff 1
+null: 0x0 
+missing: 0x0 
+done
