@@ -1,0 +1,48 @@
+// spantext_char() and nonspantext_char() give wrong lengths when there is non-ASCII text before or in the span: they
+// count the characters in the span's bytes from the start of the string instead of from Start. With the fix they do on
+// non-ASCII text what spantext() and nonspantext() do on ASCII text of the same shape.
+var/list/swaps = list("a" = "é", "b" = "ж", "c" = "中", "d" = "😀", "A" = "É", "B" = "Ж")
+var/list/wrong = list()
+var/list/checked = list()
+
+/proc/u(s, mixed)
+	. = ""
+	for(var/i in 1 to length(s))
+		var/c = copytext(s, i, i + 1)
+		. += (mixed && (c == "a" || c == "A")) || !swaps[c] ? c : swaps[c]
+
+/proc/check(name, want, got, info)
+	checked[name] += 1
+	if(want != got)
+		wrong[name] += 1
+		if(wrong[name] == 1)
+			world.log << "[name] [info]: want [want], got [got]"
+
+/proc/show(label, v)
+	world.log << "[label] = [v]"
+
+/world/New()
+	var/list/subjects = list("", "a", "abBacd", "aabbab", "dddab", "xcxabc")
+	var/list/sets = list("", "a", "A", "ab", "aB", "d", "cba", "abBacd", "x", "z")
+	for(var/mixed in 0 to 1)
+		for(var/s in subjects)
+			var/us = u(s, mixed)
+			for(var/set_ in sets)
+				for(var/i in -9 to 9)
+					var/at = "('[s]', '[set_]', [i])"
+					check("spantext_char", spantext(s, set_, i), spantext_char(us, u(set_, mixed), i), at)
+					check("nonspantext_char", nonspantext(s, set_, i), nonspantext_char(us, u(set_, mixed), i), at)
+	for(var/name in checked)
+		world.log << "[name]: [wrong[name] || 0] wrong of [checked[name]]"
+	show("spantext_char from 3", spantext_char("é中abcd", "abcd", 3))
+	show("spantext_char from -3", spantext_char("é中aÉb", "aÉb", -3))
+	show("nonspantext_char from 3", nonspantext_char("é中abcd", "z", 3))
+	show("nonspantext_char from -3", nonspantext_char("é中aÉb", "Z", -3))
+	show("spantext_char of é中", spantext_char("abé中", "é中", 3))
+	show("spantext_char past the end", spantext_char("é中ab", "a", 99))
+	show("spantext_char null start", spantext_char("é中ab", "é", null))
+	show("spantext_char of nothing", spantext_char("é中ab", "x"))
+	// The byte procs count bytes, as before.
+	show("spantext bytes", spantext("é中abcd", "é中"))
+	show("nonspantext bytes", nonspantext("é中abcd", "c"))
+	shutdown()

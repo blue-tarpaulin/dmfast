@@ -3,6 +3,7 @@
 pub mod awaitcall;
 pub mod callleak;
 pub mod callref;
+pub mod charspan;
 pub mod cmperr;
 pub mod dbbignum;
 pub mod dbclose;

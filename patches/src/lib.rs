@@ -115,6 +115,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::lumgender::LUMGENDER,
     &server::fixes::jpegsize::JPEGSIZE,
     &server::fixes::textrange::TEXTRANGE,
+    &server::fixes::charspan::CHARSPAN,
     &server::offline::OFFLINE,
     // Fixes for both programs.
     &common::fixes::inodes::INODES,

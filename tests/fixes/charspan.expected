@@ -1,0 +1,12 @@
+spantext_char: 0 wrong of 2280
+nonspantext_char: 0 wrong of 2280
+spantext_char from 3 = 4
+spantext_char from -3 = 3
+nonspantext_char from 3 = 4
+nonspantext_char from -3 = 3
+spantext_char of é中 = 2
+spantext_char past the end = 0
+spantext_char null start = 0
+spantext_char of nothing = 0
+spantext bytes = 5
+nonspantext bytes = 7

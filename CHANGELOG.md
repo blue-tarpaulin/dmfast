@@ -11,6 +11,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `importfile` (safe, Linux): `savefile.ImportText()` from a file no longer crashes DreamDaemon on BYOND 516.1690 and later.
 - **New fix:** `jpegsize` (safe, Linux): `Width()` and `Height()` of a JPEG icon give its size instead of 0.
 - **New fix:** `textrange` (safe): `_char` text procs given an End before the Start behave like the byte procs, and `splicetext()` and `splicetext_char()` swap the two positions.
+- **New fix:** `charspan` (safe): `spantext_char()` and `nonspantext_char()` return the right length on non-ASCII text.
 
 ## 8.2.4
 
