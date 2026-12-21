@@ -1,0 +1,144 @@
+ordinary error: Error: ordinary
+ordinary error: two calls: 3
+ordinary error: nested calls: 10
+ordinary error: datum and world calls: d 8
+ordinary error: Error ends
+ordinary error: the caller goes on
+ordinary error: the thread goes on
+ordinary error: overflowed frames that went on: 0
+overflow: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+overflow: two calls: 3
+overflow: nested calls: 10
+overflow: datum and world calls: d 8
+overflow: Error ends
+overflow: the thread goes on
+overflow: overflowed frames that went on: 0
+overflow below a caller: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+overflow below a caller: two calls: 3
+overflow below a caller: nested calls: 10
+overflow below a caller: datum and world calls: d 8
+overflow below a caller: Error ends
+overflow below a caller: the thread goes on
+overflow below a caller: overflowed frames that went on: 0
+overflow in a try: caught: Maximum recursion level reached (perhaps there is an infinite loop)
+overflow in a try: after the catch: 3
+overflow in a try: the thread goes on
+overflow in a try: overflowed frames that went on: 0
+sleep in the handler: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+sleep in the handler: two calls: 3
+sleep in the handler: nested calls: 10
+sleep in the handler: datum and world calls: d 8
+sleep in the handler: the thread goes on
+sleep in the handler: woke, 3
+sleep in the handler: Error ends
+sleep in the handler: overflowed frames that went on: 0
+try in the handler: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+try in the handler: two calls: 3
+try in the handler: nested calls: 10
+try in the handler: datum and world calls: d 8
+try in the handler: caught: Maximum recursion level reached (perhaps there is an infinite loop), 4
+try in the handler: Error ends
+try in the handler: the thread goes on
+try in the handler: overflowed frames that went on: 0
+error in the handler: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+error in the handler: two calls: 3
+error in the handler: nested calls: 10
+error in the handler: datum and world calls: d 8
+runtime error: inside world/Error
+proc name: Error (/world/Error)
+  usr: null
+  src: world
+  call stack:
+world: Error(Maximum recursion level reache... (/exception))
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+...
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+calls overflow()
+scenario("error in the handler", /proc/calls_overflow (/proc/calls_overflow))
+error in the handler: the thread goes on
+error in the handler: overflowed frames that went on: 0
+forever: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+forever: two calls: 3
+forever: nested calls: 10
+forever: datum and world calls: d 8
+runtime error: Maximum recursion level reached (perhaps there is an infinite loop)
+To avoid this safety check, set world.loop_checks=0.
+proc name: forever (/proc/forever)
+  usr: (src)
+  src: null
+  call stack:
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+...
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+overflow()
+scenario("forever", /proc/calls_overflow (/proc/calls_overflow))
+forever: overflowed frames that went on: 0
+forever in the handler of an ordinary error: Error: ordinary
+forever in the handler of an ordinary error: two calls: 3
+forever in the handler of an ordinary error: nested calls: 10
+forever in the handler of an ordinary error: datum and world calls: d 8
+runtime error: Maximum recursion level reached (perhaps there is an infinite loop)
+To avoid this safety check, set world.loop_checks=0.
+proc name: forever (/proc/forever)
+  usr: (src)
+  src: null
+  call stack:
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+...
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+forever()
+crasher()
+scenario("forever in the handler of an o...", /proc/calls_crasher (/proc/calls_crasher))
+forever in the handler of an ordinary error: overflowed frames that went on: 0
+overflow again: Error: Maximum recursion level reached (perhaps there is an infinite loop)
+overflow again: two calls: 3
+overflow again: nested calls: 10
+overflow again: datum and world calls: d 8
+overflow again: Error ends
+overflow again: the thread goes on
+overflow again: overflowed frames that went on: 0
+calls after all that: 10

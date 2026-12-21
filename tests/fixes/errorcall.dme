@@ -1,0 +1,98 @@
+// A proc called from `world/Error` while it handles a stack overflow ("Maximum recursion level reached") never
+// returns to it (forum report 2306577). With the fix it does, nested calls too, and the overflowed stack still ends.
+// A `world/Error` that recurses forever is still stopped.
+var/case_name
+var/overflow_after = 0
+
+/proc/overflow()
+	. = overflow()
+	overflow_after++
+
+/proc/helper(delta)
+	return delta
+
+/proc/nest(n)
+	if(n > 1)
+		return nest(n - 1) + 1
+	return 1
+
+/proc/forever()
+	return forever() + 1
+
+/datum/proc/name_of(e)
+	return "[e]"
+
+/world/proc/twice(x)
+	return x * 2
+
+/proc/first_line(exception/e)
+	var/list/lines = splittext(e.name, "\n")
+	return lines[1]
+
+/world/Error(exception/e)
+	world.log << "[case_name]: Error: [first_line(e)]"
+	var/total = helper(1)
+	total += helper(2)
+	world.log << "[case_name]: two calls: [total]"
+	world.log << "[case_name]: nested calls: [nest(10)]"
+	var/datum/d = new
+	world.log << "[case_name]: datum and world calls: [d.name_of("d")] [world.twice(4)]"
+	switch(case_name)
+		if("forever")
+			forever()
+			world.log << "[case_name]: not stopped"
+		if("forever in the handler of an ordinary error")
+			forever()
+			world.log << "[case_name]: not stopped"
+		if("try in the handler")
+			try
+				forever()
+			catch(var/exception/caught)
+				world.log << "[case_name]: caught: [first_line(caught)], [helper(4)]"
+		if("error in the handler")
+			CRASH("inside world/Error")
+		if("sleep in the handler")
+			sleep(1)
+			world.log << "[case_name]: woke, [helper(3)]"
+	world.log << "[case_name]: Error ends"
+
+/proc/crasher()
+	CRASH("ordinary")
+
+/proc/calls_crasher()
+	crasher()
+	world.log << "[case_name]: the caller goes on"
+
+/proc/calls_overflow()
+	overflow()
+	world.log << "[case_name]: not reached"
+
+/proc/catches_overflow()
+	try
+		overflow()
+	catch(var/exception/e)
+		world.log << "[case_name]: caught: [first_line(e)]"
+		world.log << "[case_name]: after the catch: [nest(3)]"
+
+/proc/scenario(name, start)
+	case_name = name
+	overflow_after = 0
+	spawn(0)
+		call(start)()
+		world.log << "[case_name]: the thread goes on"
+	sleep(3)
+	world.log << "[case_name]: overflowed frames that went on: [overflow_after]"
+
+/world/New()
+	scenario("ordinary error", /proc/calls_crasher)
+	scenario("overflow", /proc/overflow)
+	scenario("overflow below a caller", /proc/calls_overflow)
+	scenario("overflow in a try", /proc/catches_overflow)
+	scenario("sleep in the handler", /proc/calls_overflow)
+	scenario("try in the handler", /proc/calls_overflow)
+	scenario("error in the handler", /proc/calls_overflow)
+	scenario("forever", /proc/calls_overflow)
+	scenario("forever in the handler of an ordinary error", /proc/calls_crasher)
+	scenario("overflow again", /proc/calls_overflow)
+	world.log << "calls after all that: [nest(10)]"
+	shutdown()

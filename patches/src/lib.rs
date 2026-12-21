@@ -108,6 +108,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::inputop::INPUTOP,
     &server::fixes::shiftassign::SHIFTASSIGN,
     &server::fixes::overloadcatch::OVERLOADCATCH,
+    &server::fixes::errorcall::ERRORCALL,
     &server::fixes::awaitcall::AWAIT,
     &server::fixes::lumgender::LUMGENDER,
     &server::offline::OFFLINE,
