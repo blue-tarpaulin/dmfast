@@ -12,6 +12,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `jpegsize` (safe, Linux): `Width()` and `Height()` of a JPEG icon give its size instead of 0.
 - **New fix:** `textrange` (safe): `_char` text procs given an End before the Start behave like the byte procs, and `splicetext()` and `splicetext_char()` swap the two positions.
 - **New fix:** `charspan` (safe): `spantext_char()` and `nonspantext_char()` return the right length on non-ASCII text.
+- **New fix:** `text2asciichar` (safe): `text2ascii_char()` past the end returns 0.
 
 ## 8.2.4
 

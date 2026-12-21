@@ -1,0 +1,9 @@
+text2ascii_char: 0 wrong of 100
+past the end = 0
+one past the end = 0
+at the end = 0
+last = 97
+from the end = 233
+too far from the end = 0
+ascii past the end = 0
+bytes past the end = 0

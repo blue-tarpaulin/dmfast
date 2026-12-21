@@ -1,0 +1,41 @@
+// text2ascii_char() past the end of the text returns the first character's code instead of 0. With the fix it does on
+// non-ASCII text what text2ascii() does on ASCII text of the same shape.
+var/list/swaps = list("a" = "é", "b" = "ж", "c" = "中", "d" = "😀")
+var/wrong = 0
+var/checked = 0
+
+/proc/u(s)
+	. = ""
+	for(var/i in 1 to length(s))
+		var/c = copytext(s, i, i + 1)
+		. += swaps[c] || c
+
+/proc/check(s, pos)
+	var/code = text2ascii(s, pos)
+	var/want = code ? text2ascii(u(ascii2text(code))) : code
+	var/got = text2ascii_char(u(s), pos)
+	checked++
+	if(want != got)
+		if(!wrong++)
+			world.log << "('[s]', [isnull(pos) ? "null" : pos]): want [want], got [got]"
+
+/proc/show(label, v)
+	world.log << "[label] = [v]"
+
+/world/New()
+	for(var/s in list("", "a", "x", "abc", "dcbxa"))
+		check(s, null)
+		check(s, 99)
+		check(s, -99)
+		for(var/pos in -8 to 8)
+			check(s, pos)
+	world.log << "text2ascii_char: [wrong] wrong of [checked]"
+	show("past the end", text2ascii_char("é中a", 99))
+	show("one past the end", text2ascii_char("é中a", 5))
+	show("at the end", text2ascii_char("é中a", 4))
+	show("last", text2ascii_char("é中a", 3))
+	show("from the end", text2ascii_char("é中a", -3))
+	show("too far from the end", text2ascii_char("é中a", -4))
+	show("ascii past the end", text2ascii_char("abc", 99))
+	show("bytes past the end", text2ascii("é中a", 99))
+	shutdown()
