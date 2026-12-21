@@ -8,6 +8,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `jsonkeys` (safe): `json_encode()` quotes number keys, so lists and alists with numbers as keys encode to valid JSON.
 - **New fix:** `errorcall` (safe): procs called from `world/Error` while it handles a stack overflow now return to it (BYOND 516.1667 and later).
 - **New fix:** `dirremove` (safe): removing `null`, `0`, or `""` from a savefile's `dir` no longer wipes the savefile.
+- **New fix:** `importfile` (safe, Linux): `savefile.ImportText()` from a file no longer crashes DreamDaemon on BYOND 516.1690 and later.
 
 ## 8.2.4
 

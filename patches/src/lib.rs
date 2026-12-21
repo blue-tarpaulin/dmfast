@@ -110,6 +110,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::overloadcatch::OVERLOADCATCH,
     &server::fixes::errorcall::ERRORCALL,
     &server::fixes::dirremove::DIRREMOVE,
+    &server::fixes::importfile::IMPORTFILE,
     &server::fixes::awaitcall::AWAIT,
     &server::fixes::lumgender::LUMGENDER,
     &server::offline::OFFLINE,

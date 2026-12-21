@@ -14,6 +14,7 @@ pub mod filtername;
 pub mod httpexport;
 pub mod iconchain;
 pub mod iconwrap;
+pub mod importfile;
 pub mod initvar;
 pub mod inputop;
 pub mod jsonkeys;

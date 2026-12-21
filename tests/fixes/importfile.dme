@@ -1,0 +1,62 @@
+// fix importfile: savefile.ImportText() of a file doesn't crash; stock Linux 516.1690+ does
+#define SHOW(S, path) world.log << "[path]: [read(S, path)]"
+
+/proc/read(savefile/S, path)
+	var/v
+	S[path] >> v
+	if(islist(v))
+		var/list/L = v
+		return "list(a=[L["a"]], b=[L["b"]])"
+	return isnull(v) ? "null" : v
+
+/world/New()
+	var/savefile/from = new
+	from["root_val"] << "top"
+	from["sub/msg"] << "line1\n\"quoted\"\\slash"
+	from["sub/num"] << 42
+	from["sub/items"] << list("a" = 1, "b" = "two")
+	from.ExportText("/", file("importfile-full.txt"))
+	from.ExportText("/sub", file("importfile-dir/sub.txt"))
+
+	// text passed directly, as a control
+	var/savefile/direct = new
+	direct.ImportText("/", from.ExportText("/"))
+	SHOW(direct, "root_val")
+	SHOW(direct, "sub/msg")
+
+	var/savefile/full = new
+	full.ImportText("/", file("importfile-full.txt"))
+	SHOW(full, "root_val")
+	SHOW(full, "sub/msg")
+	SHOW(full, "sub/num")
+	SHOW(full, "sub/items")
+
+	var/savefile/S = new
+	S["keep"] << "intact"
+	S.cd = "/keep"
+	S.ImportText("/imported", file("importfile-dir/sub.txt"))
+	world.log << "cd=[S.cd]"
+	SHOW(S, "/keep")
+	SHOW(S, "/imported/msg")
+	SHOW(S, "/imported/num")
+
+	var/savefile/cd = new
+	cd.cd = "/here"
+	cd.ImportText(null, file("importfile-dir/sub.txt"))
+	SHOW(cd, "/here/msg")
+
+	var/savefile/none = new
+	world.log << "missing: [none.ImportText("/", file("importfile-missing.txt"))] [none.dir.len]"
+	text2file("", "importfile-empty.txt")
+	none.ImportText("/", file("importfile-empty.txt"))
+	world.log << "empty: [none.dir.len]"
+
+	// again and again
+	var/ok = 0
+	for(var/i in 1 to 200)
+		var/savefile/T = new
+		T.ImportText("/", file("importfile-full.txt"))
+		if(read(T, "sub/num") == 42)
+			ok++
+	world.log << "repeats: [ok]"
+	shutdown()

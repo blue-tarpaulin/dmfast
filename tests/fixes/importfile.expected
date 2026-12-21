@@ -1,0 +1,18 @@
+root_val: top
+sub/msg: line1
+"quoted"\slash
+root_val: top
+sub/msg: line1
+"quoted"\slash
+sub/num: 42
+sub/items: list(a=1, b=two)
+cd=/keep
+/keep: intact
+/imported/msg: line1
+"quoted"\slash
+/imported/num: 42
+/here/msg: line1
+"quoted"\slash
+missing: 0 0
+empty: 0
+repeats: 200
