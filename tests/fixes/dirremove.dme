@@ -1,0 +1,124 @@
+// fix dirremove: removing null, a number, or "" from a savefile's dir removes nothing; stock deletes everything in
+// the current directory
+var/savefile/F
+
+/proc/fill()
+	del(F)
+	fdel("t.sav")
+	F = new("t.sav")
+	F["a"] << 1
+	F["b"] << 2
+	F["c"] << 3
+	F["c/sub"] << 4
+
+/proc/show(tag)
+	var/list/out = list()
+	var/cd = F.cd
+	for(var/name in F.dir)
+		out += isnull(name) ? "null" : "\"[name]\""
+	F.cd = "/"
+	// only entries that exist: reading a missing path creates it
+	var/a
+	var/c
+	var/sub
+	if("a" in F.dir)
+		F["a"] >> a
+	if("c" in F.dir)
+		F["c"] >> c
+		F.cd = "c"
+		if("sub" in F.dir)
+			F["sub"] >> sub
+		F.cd = "/"
+	world.log << "[tag]: cd=[cd] dir=([jointext(out, " ")]) a=[isnull(a) ? "null" : a] c=[isnull(c) ? "null" : c] c/sub=[isnull(sub) ? "null" : sub]"
+	F.cd = cd
+
+/world/New()
+	fill()
+	F.dir -= null
+	show("-= null")
+	F.dir -= 0
+	show("-= 0")
+	F.dir -= 5
+	show("-= 5")
+	F.dir -= ""
+	show("-= \"\"")
+	F.dir -= F
+	show("-= a datum")
+	F.dir -= list(list("a"))
+	show("-= a nested list")
+	world.log << "Remove: [F.dir.Remove(null)] [F.dir.Remove(0)] [F.dir.Remove("")] [F.dir.Remove(null, "", 0)] [F.dir.Remove("zz")]"
+	show("Remove")
+	del(F)
+	F = new("t.sav")
+	show("reopened")
+
+	// real entries are still removed
+	fill()
+	F.dir -= "a"
+	show("-= \"a\"")
+	fill()
+	F.dir -= list(null, "a", "", "zz", 0)
+	show("-= a list")
+	fill()
+	world.log << "Remove: [F.dir.Remove(null, "b")] [F.dir.Remove("b")] [F.dir.Remove("/a")] [F.dir.Remove("c/sub")]"
+	show("Remove names")
+	fill()
+	F.dir -= F.dir
+	show("-= itself")
+
+	// in a subdirectory
+	fill()
+	F.cd = "c"
+	F.dir -= null
+	F.dir -= ""
+	F.dir -= 1
+	show("in c")
+	F.dir -= "sub"
+	show("in c, -= \"sub\"")
+	F.cd = "/"
+
+	// F[""] is the current directory's value, not an entry
+	fill()
+	F[""] << 5
+	F.dir -= ""
+	var/value
+	F[""] >> value
+	show("after F\[\"\"\] << 5, -= \"\", value [value]")
+
+	// an entry named ""
+	fill()
+	F.dir[1] = ""
+	show("dir\[1\] = \"\"")
+	F.dir -= null
+	show("-= null")
+	world.log << "Remove: [F.dir.Remove("")] [F.dir.Remove("")]"
+	show("Remove(\"\")")
+
+	// an entry named null
+	fill()
+	F.dir[2] = null
+	show("dir\[2\] = null")
+	F.dir -= ""
+	show("-= \"\"")
+	F.dir -= null
+	show("-= null")
+
+	// after reopening, a null name is "", so there can be two
+	fill()
+	F.dir[1] = null
+	F.dir[2] = ""
+	del(F)
+	F = new("t.sav")
+	show("two \"\" entries")
+	F.dir -= ""
+	show("-= \"\"")
+	F.dir -= ""
+	show("-= \"\"")
+	F.dir -= ""
+	show("-= \"\"")
+
+	fill()
+	F.dir[1] = ""
+	F.dir.Cut()
+	show("Cut with a \"\" entry")
+	shutdown()

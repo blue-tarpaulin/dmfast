@@ -1,0 +1,29 @@
+-= null: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= 0: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= 5: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= "": cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= a datum: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= a nested list: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+Remove: 0 0 0 0 0
+Remove: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+reopened: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+-= "a": cd=/ dir=("b" "c") a=null c=3 c/sub=4
+-= a list: cd=/ dir=("b" "c") a=null c=3 c/sub=4
+Remove: 1 0 1 1
+Remove names: cd=/ dir=("c") a=null c=3 c/sub=null
+-= itself: cd=/ dir=() a=null c=null c/sub=null
+in c: cd=/c dir=("sub") a=1 c=3 c/sub=4
+in c, -= "sub": cd=/c dir=() a=1 c=3 c/sub=null
+after F[""] << 5, -= "", value 5: cd=/ dir=("a" "b" "c") a=1 c=3 c/sub=4
+dir[1] = "": cd=/ dir=("" "b" "c") a=null c=3 c/sub=4
+-= null: cd=/ dir=("" "b" "c") a=null c=3 c/sub=4
+Remove: 1 0
+Remove(""): cd=/ dir=("b" "c") a=null c=3 c/sub=4
+dir[2] = null: cd=/ dir=("a" "c" null) a=1 c=3 c/sub=4
+-= "": cd=/ dir=("a" "c" null) a=1 c=3 c/sub=4
+-= null: cd=/ dir=("a" "c") a=1 c=3 c/sub=4
+two "" entries: cd=/ dir=("" "" "b") a=null c=null c/sub=null
+-= "": cd=/ dir=("" "b") a=null c=null c/sub=null
+-= "": cd=/ dir=("b") a=null c=null c/sub=null
+-= "": cd=/ dir=("b") a=null c=null c/sub=null
+Cut with a "" entry: cd=/ dir=() a=null c=null c/sub=null
