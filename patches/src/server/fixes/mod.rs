@@ -15,6 +15,7 @@ pub mod iconwrap;
 pub mod initvar;
 pub mod inputop;
 pub mod jsonutf;
+pub mod lumgender;
 pub mod minmax;
 pub mod mutableref;
 pub mod nulldiv;

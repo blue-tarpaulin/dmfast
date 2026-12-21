@@ -108,6 +108,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::shiftassign::SHIFTASSIGN,
     &server::fixes::overloadcatch::OVERLOADCATCH,
     &server::fixes::awaitcall::AWAIT,
+    &server::fixes::lumgender::LUMGENDER,
     &server::offline::OFFLINE,
     // Fixes for both programs.
     &common::fixes::inodes::INODES,

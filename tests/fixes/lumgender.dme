@@ -1,0 +1,104 @@
+// A type whose compiled `luminosity` is 8 or more gets a changed `gender` (forum report 2769964). With the fix every
+// gender is kept, and `luminosity` reads back as before.
+#include "lumgender.dmm"
+
+/obj/plain
+	gender = FEMALE
+
+/obj/neuter
+	luminosity = 8
+
+/obj/male
+	gender = MALE
+	luminosity = 16
+
+/obj/female
+	gender = FEMALE
+	luminosity = 24
+
+/obj/plural
+	gender = PLURAL
+	luminosity = 100
+
+/obj/large
+	gender = MALE
+	luminosity = 1000
+
+/obj/fraction
+	gender = MALE
+	luminosity = 8.5
+
+/obj/low
+	gender = MALE
+	luminosity = 7
+
+/obj/zero
+	gender = FEMALE
+	luminosity = 0
+
+/obj/inherited
+	parent_type = /obj/male
+
+/mob/lit
+	gender = MALE
+	luminosity = 8
+
+/turf/lit
+	gender = MALE
+	luminosity = 32
+
+/area/dark
+	luminosity = 0
+
+/area/lit
+	gender = FEMALE
+	luminosity = 40
+
+/proc/show(what, atom/A)
+	world.log << "[what]: luminosity=[A.luminosity] gender=[A.gender] opacity=[A.opacity] density=[A.density] \
+mouse_opacity=[A.mouse_opacity] invisibility=[A.invisibility] layer=[A.layer] dir=[A.dir] plane=[A.plane]"
+
+/world/New()
+	for(var/path in list(/obj/plain, /obj/neuter, /obj/male, /obj/female, /obj/plural, /obj/large, /obj/fraction, \
+			/obj/low, /obj/zero, /obj/inherited, /mob/lit))
+		show("[path]", new path)
+
+	var/turf/T = locate(1, 20, 1)
+	show("turf", T)
+	show("area", T.loc)
+	for(var/obj/O in T)
+		show("map edit", O)
+
+	var/mutable_appearance/M = new /obj/female
+	world.log << "mutable_appearance: luminosity=[M.luminosity] gender=[M.gender]"
+
+	var/obj/O = new /obj/male{luminosity = 12}
+	show("modified type", O)
+
+	// Writes to the var already clamp what the appearance keeps.
+	for(var/value in list(0, 7, 8, 24, 127, 1000, -1, 2.7, null))
+		O = new /obj/plain
+		O.luminosity = value
+		show("write [isnull(value) ? "null" : value]", O)
+	O = new /obj/plain
+	O.vars["luminosity"] = 9
+	show("vars", O)
+
+	var/savefile/F = new("lumgender.sav")
+	F["obj"] << new /obj/male
+	var/obj/loaded
+	F["obj"] >> loaded
+	show("savefile", loaded)
+
+	// view() sees a type's light as the same value written to the var, as on stock.
+	var/turf/dark = locate(1, 3, 1)
+	for(var/path in list(/obj/low, /obj/female, /obj/zero))
+		O = new path(dark)
+		var/mob/viewer = new(locate(1, 5, 1))
+		viewer.see_in_dark = 0
+		var/typed = (O in view(3, viewer))
+		O.luminosity = O.luminosity
+		world.log << "view [path]: [typed] [O in view(3, viewer)]"
+		del(O)
+		del(viewer)
+	shutdown()

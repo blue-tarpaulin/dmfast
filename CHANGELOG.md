@@ -2,6 +2,10 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
+## Unreleased
+
+- **New fix:** `lumgender` (safe): a type with `luminosity` of 8 or more no longer changes its `gender`.
+
 ## 8.2.4
 
 - **BYOND 516.1693:** Marks relevant patches fixed as well as adapts patches to work with the new executables.

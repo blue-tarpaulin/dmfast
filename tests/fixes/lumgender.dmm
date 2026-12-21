@@ -1,0 +1,25 @@
+"a" = (/obj/male{luminosity = 8},/turf/lit,/area/lit)
+"b" = (/turf,/area/dark)
+
+(1,1,1) = {"
+a
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+b
+"}

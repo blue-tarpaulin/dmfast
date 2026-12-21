@@ -1,0 +1,30 @@
+/obj/plain: luminosity=0 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/neuter: luminosity=8 gender=neuter opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/male: luminosity=16 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/female: luminosity=24 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/plural: luminosity=100 gender=plural opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/large: luminosity=127 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/fraction: luminosity=8 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/low: luminosity=7 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/zero: luminosity=0 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/obj/inherited: luminosity=16 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+/mob/lit: luminosity=8 gender=male opacity=0 density=1 mouse_opacity=1 invisibility=0 layer=4 dir=2 plane=0
+turf: luminosity=32 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=2 dir=2 plane=0
+area: luminosity=40 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=1 dir=2 plane=0
+map edit: luminosity=8 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+mutable_appearance: luminosity=24 gender=female
+modified type: luminosity=12 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 0: luminosity=0 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 7: luminosity=7 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 8: luminosity=8 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 24: luminosity=24 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 127: luminosity=127 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 1000: luminosity=127 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write -1: luminosity=-1 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write 2.7: luminosity=2 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+write null: luminosity=0 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+vars: luminosity=9 gender=female opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+savefile: luminosity=16 gender=male opacity=0 density=0 mouse_opacity=1 invisibility=0 layer=3 dir=2 plane=0
+view /obj/low: 1 1
+view /obj/female: 1 1
+view /obj/zero: 0 0
