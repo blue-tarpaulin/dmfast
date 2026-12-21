@@ -12,8 +12,8 @@ pub const BANNER: &str = banner!();
 pub const VERSION: &str = concat!(
     "dmfast ",
     env!("DMFAST_VERSION"),
-    " - Greytide Worldwide 2026\n\nBundles mimalloc (https://github.com/microsoft/mimalloc),\n\
-     MIT License, Copyright (c) 2018-2026 Microsoft Corporation, Daan Leijen."
+    " - Greytide Worldwide 2026\n\nThird-party licenses (mimalloc and others): see THIRD-PARTY-LICENSES.txt,\n\
+     attached to the release at https://github.com/blue-tarpaulin/dmfast/releases"
 );
 
 #[cfg(windows)]

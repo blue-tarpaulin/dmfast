@@ -51,4 +51,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dmfast-install.exe dmfast-install-oss.exe --repo "$GITHUB_REPOSITORY" --title "dmfast ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" dmfast-install.exe dmfast-install-oss.exe THIRD-PARTY-LICENSES.txt --repo "$GITHUB_REPOSITORY" --title "dmfast ${GITHUB_REF_NAME#v}" --notes-file notes.md

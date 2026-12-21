@@ -66,7 +66,7 @@ If something breaks, please [open an issue](https://github.com/blue-tarpaulin/dm
 
 dmfast is licensed under the BSD 3-Clause License, © 2026 Greytide Worldwide; see [LICENSE](LICENSE).
 
-It bundles [mimalloc](https://github.com/microsoft/mimalloc) (MIT, Microsoft Corporation & Daan Leijen - [vendor/mimalloc-x86/LICENSE.txt](vendor/mimalloc-x86/LICENSE.txt)).
+It bundles [mimalloc](https://github.com/microsoft/mimalloc) and other third-party software, see: [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
 
 Byte signatures, fingerprints, and any other material identifying or derived from third-party software are not covered by this license 
 and remain the property of their respective owners. No rights to such material are granted.
