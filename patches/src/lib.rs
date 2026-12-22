@@ -119,6 +119,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::jpegsize::JPEGSIZE,
     &server::fixes::jpeggray::JPEGGRAY,
     &server::fixes::jpeghang::JPEGHANG,
+    &server::fixes::jpegcrash::JPEGCRASH,
     &server::fixes::textrange::TEXTRANGE,
     &server::fixes::charspan::CHARSPAN,
     &server::fixes::text2asciichar::TEXT2ASCIICHAR,

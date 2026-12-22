@@ -1,0 +1,24 @@
+// jpegcrash: reading the pixels of a CMYK JPEG, or of one with a bad marker after them, fails; stock Windows DreamDaemon
+// crashes.
+
+/proc/show(name)
+	var/icon/I = icon(file("jpegsize-[name].jpg"))
+	var/line = "[name]: [I.Width()]x[I.Height()] '[I.GetPixel(1, 1)]'"
+	var/icon/a = icon(I)
+	a.Scale(64, 64)
+	a.Blend(rgb(1, 1, 1), ICON_ADD)
+	a.GetPixel(1, 1)
+	a = icon(I)
+	a.Crop(1, 1, 8, 8)
+	fcopy(a, "[name].dmi")
+	world.log << line
+
+/world/New()
+	..()
+	for(var/i in 1 to 3)
+		show("cmyk")
+		show("tail")
+	var/icon/I = icon(file("jpegsize-base.jpg"))
+	world.log << "base: [I.Width()]x[I.Height()] [I.GetPixel(1, 16)] [I.GetPixel(32, 1)]"
+	world.log << "done"
+	shutdown()

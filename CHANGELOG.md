@@ -24,6 +24,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `splitchar` (safe): `splittext_char()` on non-ASCII text takes Start and End as `splittext()` does, and a regex delimiter with a Start no longer crashes.
 - **New fix:** `jpeggray` (safe): a grayscale JPEG icon keeps its shades of gray instead of turning every pixel but black into white.
 - **New fix:** `jpeghang` (safe, Windows): a truncated or damaged JPEG no longer hangs DreamDaemon on a message box.
+- **New fix:** `jpegcrash` (safe, Windows): a CMYK JPEG, or one with a bad marker after its pixels, no longer crashes DreamDaemon.
 
 ## 8.2.4
 
