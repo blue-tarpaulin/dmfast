@@ -1,0 +1,91 @@
+// A `try` around `spawn()` also covers the spawned thread: an error in the spawn block runs the catch, and the rest
+// of the proc, a second time, in that thread. In a loop the work doubles each iteration until DreamDaemon runs out of
+// memory. With the fix the spawned code's error goes to world/Error, and a `try` inside the spawn block still catches.
+/world/Error(exception/e)
+	world.log << "  world/Error: [istype(e) ? e.name : e]"
+
+/proc/loop()
+	for(var/i in 1 to 3)
+		try
+			spawn(1)
+				throw "boom"
+		catch(var/e)
+			world.log << "caught [e] in [i]"
+		world.log << "iteration [i]"
+
+// Spawned code that runs at once, or after the spawner sleeps.
+/proc/delays()
+	try
+		spawn(-1)
+			throw "negative"
+		spawn(0)
+			CRASH("zero")
+		spawn()
+			var/list/l
+			world.log << l[1]
+		spawn(1)
+			sleep(1)
+			throw "after sleeping"
+		world.log << "delays: after spawns"
+		sleep(5)
+		world.log << "delays: after sleep"
+	catch(var/e)
+		world.log << "delays: caught [e]"
+	world.log << "delays: end"
+
+/proc/nested()
+	try
+		spawn(1)
+			try
+				spawn(1)
+					throw "inner spawn"
+				throw "spawn block"
+			catch(var/e)
+				world.log << "spawn block's catch: [e]"
+			spawn(1)
+				throw "after try"
+			throw "after try, outer spawn"
+		sleep(5)
+		throw "spawner"
+	catch(var/e2)
+		world.log << "nested: caught [e2]"
+	world.log << "nested: end"
+
+// The spawner's own try, around and after a spawn.
+/proc/spawner()
+	try
+		try
+			spawn(1)
+				world.log << "spawned: ran"
+			throw "after spawn"
+		catch(var/e)
+			world.log << "spawner: caught [e]"
+		throw "outer"
+	catch(var/e2)
+		world.log << "spawner: caught [e2]"
+	sleep(3)
+
+// A `goto` out of a spawn block that is inside a try.
+/proc/leave()
+	var/n = 0
+	try
+		spawn(1)
+			n = 1
+			goto done
+		sleep(3)
+	catch(var/e)
+		world.log << "leave: caught [e]"
+	done:
+	world.log << "leave: [n]"
+
+/world/New()
+	loop()
+	sleep(5)
+	delays()
+	nested()
+	sleep(5)
+	spawner()
+	leave()
+	sleep(10)
+	world.log << "done"
+	shutdown()

@@ -41,6 +41,7 @@ pub mod replacecatch;
 pub mod rscid;
 pub mod sha1leak;
 pub mod shiftassign;
+pub mod spawncatch;
 pub mod text2asciichar;
 pub mod textrange;
 pub mod tick;

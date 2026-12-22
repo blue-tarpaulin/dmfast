@@ -1,0 +1,25 @@
+iteration 1
+iteration 2
+iteration 3
+  world/Error: boom
+  world/Error: boom
+  world/Error: boom
+  world/Error: negative
+delays: after spawns
+  world/Error: zero
+  world/Error: cannot read from list
+  world/Error: after sleeping
+delays: after sleep
+delays: end
+spawn block's catch: spawn block
+  world/Error: after try, outer spawn
+  world/Error: inner spawn
+  world/Error: after try
+nested: caught spawner
+nested: end
+spawner: caught after spawn
+spawner: caught outer
+spawned: ran
+leave: 1
+leave: 0
+done
