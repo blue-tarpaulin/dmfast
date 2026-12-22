@@ -1,0 +1,15 @@
+// jpeghang: damaged JPEGs load, or fail to, without stopping the server; stock Windows DreamDaemon waits on a message
+// box from libjpeg.
+
+/proc/show(name, h)
+	var/icon/I = icon(file("jpegsize-[name].jpg"))
+	world.log << "[name]: [I.Width()]x[I.Height()] [I.GetPixel(1, h)] [I.GetPixel(1, 1)]"
+
+/world/New()
+	..()
+	show("cut", 16) // cut off in its pixels: libjpeg fills in the rest
+	show("cutprog", 32)
+	show("header", 1) // cut off in its header
+	show("garbage", 1)
+	world.log << "done"
+	shutdown()
