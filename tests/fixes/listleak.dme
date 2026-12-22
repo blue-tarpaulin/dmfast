@@ -1,0 +1,157 @@
+// listleak: a runtime error in a list proc or operator keeps references to its values on stock BYOND: the args of
+// builtin procs (Insert, Swap, Find, Cut, Copy, vars.Add, contents.Add, ...) and the copies list assignment and the
+// list operators make. Each case runs twice to warm up, then 50 times more, and prints how the reference counts of
+// its values grew; values no error keeps must grow by 0 (or by what the list now holds).
+/datum/dd
+	var/name
+
+#define CASE(label, op...) \
+	do { \
+		var/datum/dd/d = new; var/list/e = list(d); var/s = "str_[++serial]"; var/list/L = list(1); var/obj/o = new; \
+		var/list/V = o.vars; var/list/c = list(d, s); var/err = "ok"; \
+		for(var/i in 1 to 2) { try { op; } catch(var/exception/x1) { err = x1.name } } \
+		var/bd = refcount(d); var/bs = refcount(s); var/be = refcount(e); var/bc = refcount(c); var/bo = refcount(o); \
+		for(var/i in 1 to 50) { try { op; } catch(var/exception/x2) { err = x2.name } } \
+		world.log << "[label]: d [refcount(d) - bd] s [refcount(s) - bs] e [refcount(e) - be] c [refcount(c) - bc] o [refcount(o) - bo], len [length(L)] [length(o.contents)], [err]"; \
+		verify(label, d, e, c, s); \
+	} while(0)
+
+var/serial = 0
+
+// The values are still what they were: nothing was released twice.
+/proc/verify(label, datum/dd/d, list/e, list/c, s)
+	if(e.len != 1 || e[1] != d || c.len != 2 || c[1] != d || c[2] != s || copytext(s, 1, 5) != "str_")
+		world.log << "[label]: values changed"
+
+/proc/failing_insert(list/L, d, s)
+	L.Insert(99, d, s)
+
+/proc/builtins()
+	CASE("Insert out of range", L.Insert(99, d, s, e, c))
+	CASE("Insert ok", L.Insert(1, s))
+	CASE("Swap out of range", L.Swap(1, 99))
+	CASE("Swap string index", L.Swap(s, 1))
+	CASE("Swap datum index", L.Swap(d, 1))
+	CASE("Swap ok", L.Swap(1, 1))
+	CASE("Find out of range", L.Find(d, 1e38, 1e38))
+	CASE("Find ok", L.Find(d))
+	CASE("Cut out of range", L.Cut(99, s))
+	CASE("Copy out of range", L.Copy(99, s))
+	CASE("Copy ok", L.Copy(1, 2))
+	CASE("Splice vars", L.Splice(1, 2, d))
+	CASE("vars.Add", V.Add(d, s, e))
+	CASE("vars.Insert", V.Insert(1, d))
+	CASE("vars.Remove", V.Remove(d, s))
+	CASE("vars.RemoveAll", V.RemoveAll(d))
+	CASE("vars.Splice", V.Splice(1, 2, d))
+	CASE("vars.Cut", V.Cut(d))
+	CASE("contents.Add", o.contents.Add(d))
+	CASE("contents.Add list", o.contents.Add(e))
+	CASE("contents.Insert", o.contents.Insert(1, d, s))
+	CASE("contents.Splice", o.contents.Splice(1, 0, d))
+	CASE("call Insert", call(L, "Insert")(99, d, s))
+	CASE("call Insert arglist", call(L, "Insert")(arglist(list(99, d, s))))
+	CASE("call vars.Add arglist", call(V, "Add")(arglist(c)))
+	CASE("Insert arglist", L.Insert(arglist(list(99, d, s))))
+	CASE("error in a called proc", failing_insert(L, d, s))
+
+/proc/operators()
+	CASE("contents = list", o.contents = list(d, e))
+	CASE("contents = a list var", o.contents = c)
+	CASE("contents = vars", o.contents = V)
+	CASE("contents |= list", o.contents |= list(d))
+	CASE("contents |= a list var", o.contents |= c)
+	CASE("contents ^= list", o.contents ^= list(d))
+	CASE("contents ^= a list var", o.contents ^= c)
+	CASE("contents += list", o.contents += list(d))
+	CASE("contents -= list", o.contents -= list(d))
+	CASE("contents &= list", o.contents &= list(d))
+	CASE("vars |= list", V |= list(d))
+	CASE("vars |= a list var", V |= c)
+	CASE("vars ^= a list var", V ^= c)
+	CASE("vars -= a list var", V -= c)
+	CASE("vars &= list", V &= list(d))
+	CASE("vars &= empty", V &= list())
+	CASE("vars += list", V += list(d))
+
+// Lists that don't error still work as before.
+/proc/controls()
+	var/obj/o = new
+	var/obj/a = new
+	var/obj/b = new
+	var/list/L = list(a, b)
+	o.contents = L
+	world.log << "contents = L: [o.contents.len], refs [refcount(a)]"
+	o.contents = o.contents
+	world.log << "contents = itself: [o.contents.len]"
+	o.contents |= list(a)
+	o.contents ^= list(a)
+	world.log << "|= then ^=: [o.contents.len], a.loc [a.loc == o]"
+	o.contents ^= list(a)
+	o.contents &= list(a)
+	world.log << "^= then &=: [o.contents.len], a.loc [a.loc == o], b.loc [b.loc == o]"
+	o.contents -= list(a)
+	world.log << "-=: [o.contents.len]"
+	var/list/M = list(1, 2, 3)
+	M |= list(3, 4)
+	M ^= list(1, 5)
+	M -= list(2)
+	M &= list(3, 4, 5, 6)
+	M.Insert(1, 9)
+	M.Swap(1, 2)
+	world.log << "plain list: [jointext(M, ",")]"
+
+// An error with no try still reaches world/Error, which keeps the values too.
+var/uncaught = 0
+/world/Error(exception/e)
+	uncaught++
+
+/proc/uncaught_insert(list/L, d, s)
+	L.Insert(99, d, s)
+
+/proc/uncaught_errors()
+	var/datum/dd/d = new
+	var/s = "str_[++serial]"
+	var/list/L = list(1)
+	var/obj/o = new
+	var/bd = refcount(d)
+	var/bs = refcount(s)
+	for(var/i in 1 to 50)
+		spawn(0)
+			uncaught_insert(L, d, s)
+		spawn(0)
+			o.contents = list(d)
+	sleep(2)
+	world.log << "uncaught errors [uncaught]: d [refcount(d) - bd] s [refcount(s) - bs]"
+
+/proc/leak(n)
+	for(var/i in 1 to n)
+		var/datum/dd/d = new
+		var/list/e = list(d)
+		var/s = "str_[i]"
+		var/list/L = list(1)
+		var/obj/o = new
+		try
+			L.Insert(99, d, s, e)
+		catch
+		try
+			o.vars.Add(d, e)
+		catch
+		try
+			o.contents |= e
+		catch
+		try
+			o.contents = list(d, e)
+		catch
+
+/world/New()
+	..()
+	var/n = text2num(world.params["n"])
+	if(n)
+		leak(n)
+	else
+		builtins()
+		operators()
+		controls()
+		uncaught_errors()
+	shutdown()

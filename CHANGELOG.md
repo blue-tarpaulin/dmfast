@@ -15,6 +15,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `text2asciichar` (safe): `text2ascii_char()` past the end returns 0.
 - **New fix:** `regexcallback` (safe): using a `/regex` inside its own `Replace()` callback no longer crashes DreamDaemon or garbles the result.
 - **New fix:** `alistxor` (safe): `^` and `^=` on two alists no longer corrupt memory.
+- **New fix:** `listleak` (safe): builtin procs and list assignments that raise a runtime error no longer leak their values.
 
 ## 8.2.4
 

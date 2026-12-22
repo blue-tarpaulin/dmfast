@@ -119,6 +119,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::text2asciichar::TEXT2ASCIICHAR,
     &server::fixes::regexcallback::REGEXCALLBACK,
     &server::fixes::alistxor::ALISTXOR,
+    &server::fixes::listleak::LISTLEAK,
     &server::offline::OFFLINE,
     // Fixes for both programs.
     &common::fixes::inodes::INODES,

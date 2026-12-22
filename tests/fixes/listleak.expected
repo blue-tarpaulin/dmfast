@@ -1,0 +1,51 @@
+Insert out of range: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Insert ok: d 0 s 50 e 0 c 0 o 0, len 53 0, ok
+Swap out of range: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Swap string index: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Swap datum index: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Swap ok: d 0 s 0 e 0 c 0 o 0, len 1 0, ok
+Find out of range: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Find ok: d 0 s 0 e 0 c 0 o 0, len 1 0, ok
+Cut out of range: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Copy out of range: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+Copy ok: d 0 s 0 e 0 c 0 o 0, len 1 0, ok
+Splice vars: d 0 s 0 e 0 c 0 o 0, len 1 0, ok
+vars.Add: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+vars.Insert: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+vars.Remove: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot remove from list
+vars.RemoveAll: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot remove from list
+vars.Splice: d 0 s 0 e 0 c 0 o 0, len 1 0, special list may not be spliced
+vars.Cut: d 0 s 0 e 0 c 0 o 0, len 1 0, special list may not be cut
+contents.Add: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents.Add list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents.Insert: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents.Splice: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+call Insert: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+call Insert arglist: d 0 s 0 e 0 c 0 o 0, len 1 0, not enough arguments
+call vars.Add arglist: d 0 s 0 e 0 c 0 o -1, len 1 0, cannot append to list
+Insert arglist: d 0 s 0 e 0 c 0 o 0, len 1 0, not enough arguments
+error in a called proc: d 0 s 0 e 0 c 0 o 0, len 1 0, list index out of bounds
+contents = list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents = a list var: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents = vars: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents |= list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents |= a list var: d 0 s 0 e 0 c -1 o 0, len 1 0, cannot append to list
+contents ^= list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents ^= a list var: d 0 s 0 e 0 c -1 o 0, len 1 0, cannot append to list
+contents += list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents -= list: d 0 s 0 e 0 c 0 o -1, len 1 0, ok
+contents &= list: d 0 s 0 e 0 c 0 o -1, len 1 0, ok
+vars |= list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+vars |= a list var: d 0 s 0 e 0 c -1 o 0, len 1 0, cannot append to list
+vars ^= a list var: d 0 s 0 e 0 c -1 o 0, len 1 0, cannot remove from list
+vars -= a list var: d 0 s 0 e 0 c -1 o 0, len 1 0, cannot remove from list
+vars &= list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot remove from list
+vars &= empty: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot remove from list
+vars += list: d 0 s 0 e 0 c 0 o 0, len 1 0, cannot append to list
+contents = L: 2, refs 3
+contents = itself: 2
+|= then ^=: 1, a.loc 0
+^= then &=: 1, a.loc 1, b.loc 0
+-=: 0
+plain list: 3,9,4,5
+uncaught errors 100: d 0 s 0
