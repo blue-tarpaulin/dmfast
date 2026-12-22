@@ -1,0 +1,26 @@
+// jpeggray: a grayscale JPEG keeps its gray levels; stock turns every pixel but black into white.
+
+// The 8x8 blocks of the gray images (32x16), by their centers: the top row, then the bottom row.
+/proc/blocks(name, icon/I)
+	var/list/out = list()
+	for(var/y in list(12, 4))
+		for(var/x in list(4, 12, 20, 28))
+			out += I.GetPixel(x, y)
+	world.log << "[name]: [jointext(out, " ")]"
+
+// A color JPEG and a PNG, which keep their pixels.
+/proc/corners(name, icon/I, w, h)
+	world.log << "[name]: [I.GetPixel(1, h)] [I.GetPixel(w, h)] [I.GetPixel(1, 1)] [I.GetPixel(w, 1)]"
+
+/world/New()
+	..()
+	blocks("rsc baseline", icon('jpeggray-base.jpg'))
+	blocks("rsc progressive", icon('jpeggray-prog.jpg'))
+	for(var/name in list("base", "prog"))
+		blocks("file [name]", icon(file("jpeggray-[name].jpg")))
+		var/icon/I = icon(file("jpeggray-[name].jpg"))
+		I.Blend(rgb(16, 16, 16), ICON_SUBTRACT)
+		blocks("blend [name]", I)
+	corners("color", icon('jpeggray-color.jpg'), 32, 16)
+	corners("png", icon('jpeggray-png.png'), 24, 12)
+	shutdown()

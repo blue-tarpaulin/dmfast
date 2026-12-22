@@ -22,6 +22,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `spawncatch` (safe): an error in a `spawn()` block no longer runs a `try` around the `spawn()`, which could hang DreamDaemon.
 - **New fix:** `querytext` (safe): a `/database/query` whose text isn't text, such as `new /database/query(src, "text")`, no longer crashes DreamDaemon.
 - **New fix:** `splitchar` (safe): `splittext_char()` on non-ASCII text takes Start and End as `splittext()` does, and a regex delimiter with a Start no longer crashes.
+- **New fix:** `jpeggray` (safe): a grayscale JPEG icon keeps its shades of gray instead of turning every pixel but black into white.
 
 ## 8.2.4
 

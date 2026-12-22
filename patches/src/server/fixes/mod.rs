@@ -20,6 +20,7 @@ pub mod iconwrap;
 pub mod importfile;
 pub mod initvar;
 pub mod inputop;
+pub mod jpeggray;
 pub mod jpegsize;
 pub mod jsonkeys;
 pub mod jsonutf;

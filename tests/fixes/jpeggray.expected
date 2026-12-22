@@ -1,0 +1,8 @@
+rsc baseline: #000000 #010101 #252525 #404040 #808080 #c8c8c8 #fefefe #ffffff
+rsc progressive: #000000 #010101 #252525 #404040 #808080 #c8c8c8 #fefefe #ffffff
+file base: #000000 #010101 #252525 #404040 #808080 #c8c8c8 #fefefe #ffffff
+blend base: #000000 #000000 #151515 #303030 #707070 #b8b8b8 #eeeeee #efefef
+file prog: #000000 #010101 #252525 #404040 #808080 #c8c8c8 #fefefe #ffffff
+blend prog: #000000 #000000 #151515 #303030 #707070 #b8b8b8 #eeeeee #efefef
+color: #fe0000 #00ff01 #ffffff #0000fe
+png: #ff0000 #00ff00 #ffffff #0000ff
