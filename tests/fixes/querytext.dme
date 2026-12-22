@@ -1,0 +1,96 @@
+// querytext: /database/query's New() and Add() crash stock BYOND when the query text isn't text: a null, number, datum,
+// or list followed by params, or a list of the text and params that starts with one (or is empty). Nothing is added
+// then, as for a null or a datum given alone, and the args aren't kept.
+/datum/dd
+
+/proc/show(label, database/query/q, database/db)
+	var/ran = q.Execute(db)
+	var/list/row
+	// NextRow() on a statement without columns runs it again.
+	if(ran && length(q.Columns()) && q.NextRow())
+		row = q.GetRowData()
+	world.log << "[label]: [ran] '[q.ErrorMsg()]'[row ? " [json_encode(row)]" : ""]"
+
+// A value given alone: stock BYOND handles these, and a number is the query's text.
+/proc/alone(database/db)
+	var/datum/dd/d = new
+	var/list/values = list("nothing" = null, "number" = 5, "datum" = d, "database" = db, "path" = /datum/dd)
+	for(var/label in values)
+		show("new [label]", new /database/query(values[label]), db)
+		var/database/query/q = new("SELECT 1 AS a")
+		q.Add(values[label])
+		show("add [label]", q, db)
+
+// Not a text, followed by params: stock BYOND crashes.
+/proc/with_params(database/db)
+	var/datum/dd/d = new
+	var/list/values = list("nothing" = null, "number" = 5, "datum" = d, "list" = list("SELECT 1"), "database" = db,
+		"path" = /datum/dd, "file" = 'querytext.dme')
+	for(var/label in values)
+		show("new [label], params", new /database/query(values[label], "SELECT 1"), db)
+		var/database/query/q = new("SELECT 2 AS a")
+		q.Add(values[label], d)
+		show("add [label], params", q, db)
+
+// A list of the text and params that doesn't start with a text, given alone: stock BYOND crashes.
+/proc/lists(database/db)
+	var/datum/dd/d = new
+	var/list/values = list("of numbers" = list(1, 2), "of a datum" = list(d), "of null" = list(null, "SELECT 1"),
+		"of a list" = list(list("SELECT 1")), "of contents" = world.contents, "empty" = list())
+	for(var/label in values)
+		show("new list [label]", new /database/query(values[label]), db)
+		var/database/query/q = new("SELECT 2 AS a")
+		q.Add(values[label])
+		show("add list [label]", q, db)
+
+// An empty list after a query with a text param: the stale param isn't taken as the text.
+/proc/empty_list(database/db)
+	var/database/query/q = new("SELECT ? AS a", "SELECT 99 AS stale")
+	show("primed", q, db)
+	q.Add(list())
+	show("add empty list", q, db)
+
+// Real queries are as before.
+/proc/valid(database/db)
+	var/datum/dd/d = new
+	show("create", new /database/query("CREATE TABLE t (name text, n int)"), db)
+	show("insert", new /database/query("INSERT INTO t VALUES (?, ?)", "one", 1), db)
+	show("insert list", new /database/query(list("INSERT INTO t VALUES (?, ?)", "two", 2)), db)
+	var/database/query/q = new
+	q.Add("INSERT INTO t VALUES (?, ", "three")
+	q.Add("?)", 3)
+	show("insert in pieces", q, db)
+	q.Add("SELECT group_concat(name) AS names, sum(n) AS total FROM t")
+	show("select", q, db)
+	show("datum param", new /database/query("SELECT ? AS d, ? AS missing, '?' AS mark", d), db)
+	show("arglist", new /database/query(arglist(list("SELECT ? AS a", "?"))), db)
+	show("empty text, params", new /database/query("", 1), db)
+
+// The args are released.
+/proc/released()
+	var/datum/dd/d = new
+	var/list/l = list(d)
+	var/before_d = refcount(d)
+	var/before_l = refcount(l)
+	for(var/i in 1 to 50)
+		var/database/query/q = new(d, d)
+		q.Add(l)
+		q.Add(l, d)
+		q.Add(list())
+		new /database/query(l)
+	world.log << "released: d [refcount(d) - before_d] list [refcount(l) - before_l]"
+
+/world/New()
+	..()
+	fdel("querytext.db") // left behind by a run that crashed
+	var/database/db = new("querytext.db")
+	alone(db)
+	with_params(db)
+	lists(db)
+	empty_list(db)
+	valid(db)
+	released()
+	del(db)
+	fdel("querytext.db")
+	world.log << "done"
+	shutdown()

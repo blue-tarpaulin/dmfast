@@ -36,6 +36,7 @@ pub mod overloadcatch;
 pub mod pickweight;
 pub mod profcpu;
 pub mod profself;
+pub mod querytext;
 pub mod regexcallback;
 pub mod replacecatch;
 pub mod rscid;

@@ -1,0 +1,48 @@
+new nothing: 0 ''
+add nothing: 1 '' {"a":1}
+new number: 0 'near "5": syntax error'
+add number: 1 '' {"a5":1}
+new datum: 0 ''
+add datum: 1 '' {"a":1}
+new database: 0 ''
+add database: 1 '' {"a":1}
+new path: 0 ''
+add path: 1 '' {"a":1}
+new nothing, params: 0 ''
+add nothing, params: 1 '' {"a":2}
+new number, params: 0 ''
+add number, params: 1 '' {"a":2}
+new datum, params: 0 ''
+add datum, params: 1 '' {"a":2}
+new list, params: 0 ''
+add list, params: 1 '' {"a":2}
+new database, params: 0 ''
+add database, params: 1 '' {"a":2}
+new path, params: 0 ''
+add path, params: 1 '' {"a":2}
+new file, params: 0 ''
+add file, params: 1 '' {"a":2}
+new list of numbers: 0 ''
+add list of numbers: 1 '' {"a":2}
+new list of a datum: 0 ''
+add list of a datum: 1 '' {"a":2}
+new list of null: 0 ''
+add list of null: 1 '' {"a":2}
+new list of a list: 0 ''
+add list of a list: 1 '' {"a":2}
+new list of contents: 0 ''
+add list of contents: 1 '' {"a":2}
+new list empty: 0 ''
+add list empty: 1 '' {"a":2}
+primed: 1 '' {"a":"SELECT 99 AS stale"}
+add empty list: 0 ''
+create: 1 ''
+insert: 1 ''
+insert list: 1 ''
+insert in pieces: 1 ''
+select: 1 '' {"names":"one,two,three","total":6}
+datum param: 1 '' {"d":null,"missing":null,"mark":"?"}
+arglist: 1 '' {"a":"?"}
+empty text, params: 0 ''
+released: d 0 list 0
+done
