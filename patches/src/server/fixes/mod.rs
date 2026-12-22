@@ -37,6 +37,7 @@ pub mod pickweight;
 pub mod profcpu;
 pub mod profself;
 pub mod regexcallback;
+pub mod replacecatch;
 pub mod rscid;
 pub mod sha1leak;
 pub mod shiftassign;

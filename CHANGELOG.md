@@ -18,6 +18,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `listleak` (safe): builtin procs and list assignments that raise a runtime error no longer leak their values.
 - **New fix:** `newleak` (safe): a failed `new` no longer leaks its args.
 - **New fix:** `callcatch` (extended): a `try` around `call(obj, /type/proc/path)()` now catches the called proc's errors.
+- **New fix:** `replacecatch` (extended): a `try` around `Replace()` or `replacetext()` with a proc replacement now catches the proc's errors.
 
 ## 8.2.4
 

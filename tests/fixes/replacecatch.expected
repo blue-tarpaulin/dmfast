@@ -1,0 +1,35 @@
+  cb ab
+1: caught thr ab
+  cb ab
+2: caught thr ab
+3: caught crash ab
+  cb ab
+4: caught thr ab
+5: caught bad index
+  cb ab
+6: caught thr ab
+  cb ab
+7: caught thr ab
+  cb ab
+8: caught thr ab
+9: caught crash a
+10: caught obj ab
+11: caught dot
+12: caught crash a
+  13: xAB AC y
+  14: x<inner> <inner> y
+  15: xAB ac y
+  16: xab ac y
+caught direct
+  cb ab
+caught thr ab, unmodified
+again: xAB AC y 3 ab
+  cb ab
+  world/Error: thr ab
+  cb ac
+  world/Error: thr ac
+no try: x  y
+caught 1000 of 1000
+sleeper: returned x
+  world/Error: slept ab
+slept

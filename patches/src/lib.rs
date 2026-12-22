@@ -112,6 +112,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::dirremove::DIRREMOVE,
     &server::fixes::importfile::IMPORTFILE,
     &server::fixes::callcatch::CALLCATCH,
+    &server::fixes::replacecatch::REPLACECATCH,
     &server::fixes::awaitcall::AWAIT,
     &server::fixes::lumgender::LUMGENDER,
     &server::fixes::jpegsize::JPEGSIZE,

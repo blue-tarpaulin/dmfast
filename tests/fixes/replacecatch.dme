@@ -1,0 +1,117 @@
+// A `try` around a regex `Replace()` or `replacetext()` with a proc replacement doesn't catch the proc's errors,
+// which go to world/Error while the replacement goes on. With the fix the `try` catches the first one, and the regex
+// works afterwards.
+/proc/thr(m)
+	world.log << "  cb [m]"
+	throw "thr [m]"
+
+/proc/crash(m)
+	CRASH("crash [m]")
+
+/proc/runtime(m)
+	var/list/l
+	return l[m]
+
+/proc/ok(m)
+	return uppertext(m)
+
+// Sets the return value, then errors.
+/proc/dot(m)
+	. = "[m]!"
+	throw "dot"
+
+/proc/sleeper(m)
+	sleep(1)
+	throw "slept [m]"
+
+/proc/caught_inside(m)
+	try
+		throw "inner"
+	catch(var/e)
+		return "<[e]>"
+
+// The error comes from a replacement inside a replacement.
+/proc/nested(m)
+	return replacetext(m, regex("."), /proc/crash)
+
+/datum/o/proc/cb(m)
+	throw "obj [m]"
+
+/world/Error(exception/e)
+	world.log << "  world/Error: [istype(e) ? e.name : e]"
+
+/proc/show(v)
+	return isnull(v) ? "null" : "[v]"
+
+/proc/go(n)
+	var/regex/r = regex("a.", "g")
+	var/x = "unset"
+	switch(n)
+		if(1) x = r.Replace("xab ac y", /proc/thr)
+		if(2) x = r.Replace_char("xab ac y", /proc/thr)
+		if(3) x = regex("a.").Replace("xab ac y", /proc/crash)
+		if(4) x = replacetext("xab ac y", r, /proc/thr)
+		if(5) x = replacetext_char("xab ac y", r, /proc/runtime)
+		if(6) x = replacetextEx("xab ac y", r, /proc/thr)
+		if(7) x = replacetext("xab ac y", "ab", /proc/thr)
+		if(8) x = replacetextEx("xab ac y", "ab", /proc/thr)
+		if(9) x = replacetext_char("xab ac y", "a", /proc/crash)
+		if(10) x = r.Replace("xab ac y", /datum/o/proc/cb)
+		if(11) x = r.Replace("xab ac y", /proc/dot)
+		if(12) x = r.Replace("xab ac y", /proc/nested)
+		// Controls.
+		if(13) x = r.Replace("xab ac y", /proc/ok)
+		if(14) x = r.Replace("xab ac y", /proc/caught_inside)
+		if(15) x = replacetext("xab ac y", "ab", /proc/ok)
+		if(16) x = replacetext("xab ac y", "a(c)", "$1")
+		else return 0
+	world.log << "  [n]: [show(x)]"
+	return 1
+
+/proc/direct()
+	throw "direct"
+
+/proc/middle(regex/r)
+	r.Replace("xab ac y", /proc/thr)
+	world.log << "  middle: after"
+
+/world/New()
+	for(var/n in 1 to 100)
+		try
+			if(!go(n))
+				break
+		catch(var/e)
+			world.log << "[n]: caught [istype(e, /exception) ? e:name : e]"
+	try
+		direct()
+	catch(var/e1)
+		world.log << "caught [e1]"
+	// The frames between are unwound, and the regex works afterwards.
+	var/regex/r = regex("a.", "g")
+	var/x = "unmodified"
+	try
+		middle(r)
+		x = r.Replace("xab ac y", /proc/thr)
+	catch(var/e2)
+		world.log << "caught [e2], [x]"
+	world.log << "again: [r.Replace("xab ac y", /proc/ok)] [r.Find("zzab")] [r.match]"
+	// No try: world/Error, and the replacement goes on.
+	x = r.Replace("xab ac y", /proc/thr)
+	world.log << "no try: [show(x)]"
+	// Many caught errors in one proc.
+	var/count = 0
+	for(var/i in 1 to 1000)
+		try
+			x = r.Replace("xab ac y", /proc/dot)
+		catch
+			count++
+	world.log << "caught [count] of 1000"
+	// A proc that sleeps returns at once, and its later error goes to world/Error.
+	try
+		x = regex("a.").Replace("xab", /proc/sleeper)
+		world.log << "sleeper: returned [show(x)]"
+		sleep(5)
+		world.log << "slept"
+	catch(var/e3)
+		world.log << "caught [e3]"
+	shutdown()
