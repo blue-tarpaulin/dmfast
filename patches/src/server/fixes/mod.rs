@@ -1,5 +1,6 @@
 //! DreamDaemon bug fixes: opt-in, listed in BUGFIXES.md, each with a test world in `tests/fixes/<key>.dme`.
 
+pub mod alistxor;
 pub mod awaitcall;
 pub mod callleak;
 pub mod callref;

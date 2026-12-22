@@ -1,0 +1,31 @@
+a ^ b: alist(a=1,c=3,2.5=half,10=ten,11=eleven)
+b ^ a: alist(a=1,c=3,2.5=half,10=ten,11=eleven)
+operands: alist(a=1,b=2,2.5=half,10=ten) alist(b=9,c=3,11=eleven)
+a ^= b: alist(a=1,c=3,2.5=half,10=ten,11=eleven), same list 1, alias alist(a=1,c=3,2.5=half,10=ten,11=eleven)
+empty ^ b: alist(b=9,c=3,11=eleven)
+a ^ empty: alist(a=1,b=2,2.5=half,10=ten)
+empty ^ empty: alist()
+empty ^= b: alist(b=9,c=3,11=eleven)
+^= empty: alist(b=9,c=3,11=eleven)
+a ^ a: alist(), a alist(a=1,b=2,2.5=half,10=ten)
+a ^= a: alist() 0
+alist ^ list: alist(z=,a=1,h=half)
+list ^ alist: list(z,a,h)
+alist ^ key: alist(a=1,h=half)
+alist ^ new key: alist(z=,a=1,b=2,h=half)
+alist ^= list: alist(y=,a=1,b=2)
+alist ^= new key: alist(y=,a=1,b=2,new=)
+a | b: alist(a=1,b=2,c=3,2.5=half,10=ten,11=eleven)
+a & b: alist(b=2)
+a - b: alist(a=1,2.5=half,10=ten)
+a + b: alist(a=1,b=2,c=3,2.5=half,10=ten,11=eleven)
+|=: alist(a=1,b=2,c=3,2.5=half,10=ten,11=eleven)
+&=: alist(b=2,c=3,11=eleven)
++=: alist(a=1,b=2,c=3,2.5=half,10=ten,11=eleven)
+-=: alist(a=1,2.5=half,10=ten)
+^: len 2, 2 3 3 -> 3 3 4 -> 1 1 2
+^=: len 2, 2 3 3 -> 2 2 4 -> 1 1 2
+^ self: len 0, 2 2 2 -> 2 2 2 -> 1 1 2
+^= self: len 0, 2 2 2 -> 1 1 2 -> 1 1 2
+stress: wrong results 0, datums deleted 0, refcounts changed 0
+done
