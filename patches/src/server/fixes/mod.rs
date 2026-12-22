@@ -2,6 +2,7 @@
 
 pub mod alistxor;
 pub mod awaitcall;
+pub mod callcatch;
 pub mod callleak;
 pub mod callref;
 pub mod charspan;
@@ -42,6 +43,7 @@ pub mod shiftassign;
 pub mod text2asciichar;
 pub mod textrange;
 pub mod tick;
+mod trysearch;
 mod unwind;
 pub mod urlcrlf;
 pub mod utf8leak;

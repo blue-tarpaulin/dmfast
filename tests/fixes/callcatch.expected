@@ -1,0 +1,27 @@
+  1: x = t12, after
+2: caught crash12
+3: caught thrown34
+4: caught cannot read from list
+5: caught crash
+6: caught crash12
+7: caught crash12
+  8: x = caught inside: inner, after
+9: caught dot
+10: caught deepest
+11: caught crash12
+12: caught crash12
+13: caught crash12
+14: caught crash12
+15: caught global12
+16: caught crash12
+17: caught New
+  world/Error: spawned
+  18: x = spawner, after
+  world/Error: crash78
+no try: null
+caught 1000 of 1000
+slow: returned null
+nowait: returned null
+  world/Error: slept
+  world/Error: nowait slept
+slept

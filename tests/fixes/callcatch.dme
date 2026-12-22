@@ -1,0 +1,130 @@
+// A `try` around `call(obj, /type/proc/path)(a, b)` doesn't catch the called proc's errors, which go to world/Error
+// while the caller goes on. With the fix it catches them as for a direct call: the rest of the caller's statement is
+// skipped and the frames between are unwound. The other forms of call() and sleeping keep their behaviour.
+/datum/t
+	var/id = "t"
+
+	proc/ok(a, b)
+		return "[id][a][b]"
+
+	proc/crash(a, b)
+		CRASH("crash[a][b]")
+
+	proc/thr(a, b)
+		throw "thrown[a][b]"
+
+	proc/runtime(a, b)
+		var/list/l
+		return l[a]
+
+	// The error comes from a proc the called one calls.
+	proc/deep(a, b)
+		crash(a, b)
+		world.log << "  deep: after"
+
+	proc/caught_inside(a, b)
+		try
+			throw "inner"
+		catch(var/e)
+			return "caught inside: [e]"
+
+	// Sets the return value, then errors.
+	proc/dot(a, b)
+		. = new /datum
+		CRASH("dot")
+
+	// Spawned code that runs at once is on its own: its error goes to world/Error.
+	proc/spawner(a, b)
+		spawn(-1)
+			throw "spawned"
+		return "spawner"
+
+	proc/self(n)
+		if(n > 0)
+			return call(src, /datum/t/proc/self)(n - 1)
+		CRASH("deepest")
+
+	proc/slow(n)
+		sleep(1)
+		CRASH("slept")
+
+	proc/nowait(n)
+		set waitfor = 0
+		sleep(1)
+		CRASH("nowait slept")
+
+/datum/t/New(a)
+	if(a)
+		CRASH("New")
+
+/proc/gcrash(a, b)
+	CRASH("global[a][b]")
+
+/world/Error(exception/e)
+	world.log << "  world/Error: [istype(e) ? e.name : e]"
+
+/proc/middle(datum/t/t)
+	call(t, /datum/t/proc/crash)(1, 2)
+	world.log << "  middle: after"
+
+/proc/show(v)
+	return isnull(v) ? "null" : "[v]"
+
+/proc/go(n)
+	var/datum/t/t = new
+	var/x = "unset"
+	switch(n)
+		if(1) x = call(t, /datum/t/proc/ok)(1, 2)
+		if(2) x = call(t, /datum/t/proc/crash)(1, 2)
+		if(3) x = call(t, /datum/t/proc/thr)(3, 4)
+		if(4) x = call(t, /datum/t/proc/runtime)(5, 6)
+		if(5) x = call(t, /datum/t/proc/crash)()
+		if(6) x = call(t, /datum/t/proc/crash)(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+		if(7) x = call(t, /datum/t/proc/deep)(1, 2)
+		if(8) x = call(t, /datum/t/proc/caught_inside)(1, 2)
+		if(9) x = call(t, /datum/t/proc/dot)(1, 2)
+		if(10) x = call(t, /datum/t/proc/self)(5)
+		if(11) middle(t)
+		// Controls: these forms always passed errors on.
+		if(12) x = call(t, "crash")(1, 2)
+		if(13) x = call(t, /datum/t/proc/crash)(arglist(list(1, 2)))
+		if(14) x = call(t, /datum/t/proc/crash)(a = 1, b = 2)
+		if(15) x = call(/proc/gcrash)(1, 2)
+		if(16) x = t.crash(1, 2)
+		if(17) x = new /datum/t(1)
+		if(18) x = call(t, /datum/t/proc/spawner)(1, 2)
+		else return 0
+	world.log << "  [n]: x = [show(x)], after"
+	return 1
+
+/world/New()
+	for(var/n in 1 to 100)
+		try
+			if(!go(n))
+				break
+		catch(var/e)
+			world.log << "[n]: caught [istype(e, /exception) ? e:name : e]"
+	// No try: world/Error, and the caller goes on.
+	var/datum/t/t = new
+	var/x = call(t, /datum/t/proc/crash)(7, 8)
+	world.log << "no try: [show(x)]"
+	// Many caught errors in one proc.
+	var/count = 0
+	for(var/i in 1 to 1000)
+		try
+			call(t, /datum/t/proc/thr)(i, i)
+		catch
+			count++
+	world.log << "caught [count] of 1000"
+	// A proc that sleeps returns to its caller at once, and its later error goes to world/Error.
+	try
+		x = call(t, /datum/t/proc/slow)(1)
+		world.log << "slow: returned [show(x)]"
+		x = call(t, /datum/t/proc/nowait)(1)
+		world.log << "nowait: returned [show(x)]"
+		sleep(5)
+		world.log << "slept"
+	catch(var/e2)
+		world.log << "caught [e2]"
+	sleep(5)
+	shutdown()
