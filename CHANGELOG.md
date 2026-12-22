@@ -13,6 +13,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `textrange` (safe): `_char` text procs given an End before the Start behave like the byte procs, and `splicetext()` and `splicetext_char()` swap the two positions.
 - **New fix:** `charspan` (safe): `spantext_char()` and `nonspantext_char()` return the right length on non-ASCII text.
 - **New fix:** `text2asciichar` (safe): `text2ascii_char()` past the end returns 0.
+- **New fix:** `regexcallback` (safe): using a `/regex` inside its own `Replace()` callback no longer crashes DreamDaemon or garbles the result.
 
 ## 8.2.4
 

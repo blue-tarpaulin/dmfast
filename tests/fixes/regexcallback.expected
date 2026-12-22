@@ -1,0 +1,158 @@
+plain 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+ inner: xx y xx
+ inner: xx y xx
+ inner: xx y xx
+other regex 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+plain '': <aa|aa> bb cc
+ after: 1 8 pp q
+ inner: xx y xx
+other regex '': <aa|aa> bb cc
+ after: 1 8 pp q
+string: aaaa bbbb
+no match: ...
+empty: 
+null: null
+start past the end: aa
+find 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: 3 - pp qq
+find fails 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+find long 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: 33 51 pp qq
+find char 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: 6 8 pp qq
+ inner: aaq aar
+ inner: bbq bbr
+ inner: ccq ccr
+replace 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+ inner: éaa aa
+ inner: ébb bb
+ inner: écc cc
+replacetext 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+ inner: 4 7
+ inner: 0 7
+ inner: 4 7
+search 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: 4 5 pp qq
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+recurse 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+null 'g':   
+ after: 3 - pp qq
+number 'g': 5 5 5
+ after: 3 - pp qq
+longer 'g': aaaaaaaa bbbbbbbb cccccccc
+ after: 3 - pp qq
+find 'g': <éé|éé> <a|a> <ééé|ééé> <a|a> <é|é>
+ after: - - p q
+ inner: c d
+ inner: c d
+ inner: c d
+recurse 'g': <éé|éé> <a|a> <ééé|ééé>
+ after: - - p q
+new 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - p q
+regex() 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - p q
+release 'g': <aa|aa> <bb|bb> <cc|cc>
+sleep 'g':   
+ after: 3 - pp qq
+find '': <aa|aa> bb cc
+ after: 1 8 pp q
+find fails '': <aa|aa> bb cc
+ after: 1 8 pp q
+find long '': <aa|aa> bb cc
+ after: 1 8 pp q
+find char '': <aa|aa> bb cc
+ after: 1 8 pp q
+ inner: aaq r
+replace '': <aa|aa> bb cc
+ after: 1 8 pp q
+ inner: éaa r
+replacetext '': <aa|aa> bb cc
+ after: 1 8 pp q
+ inner: 4 7
+search '': <aa|aa> bb cc
+ after: 1 8 pp q
+ inner: <c|c> d
+ inner: <c|c> d
+recurse '': <aa|aa> bb cc
+ after: 1 8 pp q
+null '':  bb cc
+ after: 1 1 pp q
+number '': 5 bb cc
+ after: 1 2 pp q
+longer '': aaaaaaaa bb cc
+ after: 1 9 pp q
+find '': <éé|éé> a ééé a é
+ after: 1 12 p q
+ inner: c d
+recurse '': <éé|éé> a ééé
+ after: 1 12 p q
+new '': <aa|aa> bb cc
+ after: 1 8 p q
+regex() '': <aa|aa> bb cc
+ after: 1 8 p q
+release '': <aa|aa> bb cc
+sleep '':  bb cc
+ after: 1 1 pp q
+find 'g': <sing|> a <ring|>
+ after: - - p q
+new 'g': <sing|> a <ring|>
+ after: - - p q
+find 'g': <|>a<|>b<|>c<|>
+ after: 4 5 p q
+range: a<a|a> <bb|bb> cc
+chars: éé <bb|bb> cc
+replacetext: <aa|aa> <bb|bb>
+replacetext_char: éé <bb|bb>
+del 'g':  <bb|bb> <cc|cc>
+del, new regex 'g':  <bb|bb> <cc|cc>
+ after: - - p q
+del, replacetext:  <bb|bb> <cc|cc>
+del '': Undefined variable /var/index
+error: callback error
+error: callback error
+error: callback error
+error 'g':   
+ after: 3 - pp qq
+error: inner callback error
+error: inner callback error
+ inner:  
+error: inner callback error
+error: inner callback error
+ inner:  
+error: inner callback error
+error: inner callback error
+ inner:  
+inner error 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+plain 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+ inner: <c|c> <d|d>
+recurse 'g': <aa|aa> <bb|bb> <cc|cc>
+ after: - - pp qq
+ woke: aa
+ woke: bb
+ woke: cc
+ woke: aa

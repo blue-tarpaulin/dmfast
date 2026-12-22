@@ -1,0 +1,139 @@
+// A /regex searched, changed, or deleted inside its own Replace() callback loses or garbles replacements, or crashes
+// DreamDaemon. With the fix, each Replace() finishes with the pattern it started with.
+var/regex/R
+var/action
+var/depth = 0
+
+/proc/show(label, v)
+	world.log << "[label]: [isnull(v) ? "null" : v]"
+
+/proc/cb(m, group)
+	switch(action)
+		if("find")
+			R.Find("x y")
+		if("find fails")
+			R.Find("...")
+		if("find long")
+			R.Find("................................zzzzzzzzzzzzzzzzzz")
+		if("find char")
+			R.Find_char("éééé zz")
+		if("replace")
+			show(" inner", R.Replace("q r", "[group]$1"))
+		if("replacetext")
+			show(" inner", replacetext_char("éq r", R, "[group]"))
+		if("search")
+			var/list/parts = splittext("q r s", R)
+			show(" inner", "[findtext("...q", R)] [parts.len]")
+		if("other regex")
+			var/regex/other = regex(@"(x)", "g")
+			show(" inner", other.Replace("x y x", "$1$1"))
+		if("recurse")
+			if(depth < 2)
+				depth++
+				show(" inner", R.Replace("c d", /proc/cb))
+				depth--
+		if("new")
+			R.New("zzzz", "g")
+		if("regex()")
+			regex(R, "z(z)(z)", "")
+		if("del")
+			del R
+		if("del, new regex")
+			del R
+			R = regex("zzzz", "g")
+		if("release")
+			R = null
+		if("sleep")
+			R.Find("x y")
+			sleep(0)
+			R.Find("z")
+			show(" woke", m)
+			return "late"
+		if("error")
+			R.Find("x y")
+			CRASH("callback error")
+		if("inner error")
+			if(!depth)
+				depth++
+				show(" inner", R.Replace("c d", /proc/cb))
+				depth--
+			else
+				CRASH("inner callback error")
+		if("null")
+			R.Find("x y")
+			return
+		if("number")
+			R.Find("x y")
+			return 5
+		if("longer")
+			R.Find("x y")
+			return "[m][m][m][m]"
+	return "<[m]|[group]>"
+
+/proc/run_case(name, flags, text = "aa bb cc", pattern = @"(\w+)")
+	action = name
+	R = regex(pattern, flags)
+	var/label = "[name] '[flags]'"
+	var/result = R.Replace(text, /proc/cb)
+	show(label, result)
+	if(R)
+		show(" after", "[isnull(R.index) ? "-" : R.index] [isnull(R.next) ? "-" : R.next] [R.Replace("p q", "$1$1")]")
+
+/world/New()
+	..()
+	// Controls: no reentrancy, and replacements without a callback.
+	for(var/flags in list("g", ""))
+		run_case("plain", flags)
+		run_case("other regex", flags)
+	show("string", regex(@"(\w+)", "g").Replace("aa bb", "$1$1"))
+	show("no match", regex(@"(\w+)", "g").Replace("...", /proc/cb))
+	show("empty", regex(@"(\w+)", "g").Replace("", /proc/cb))
+	show("null", regex(@"(\w+)", "g").Replace(null, /proc/cb))
+	show("start past the end", regex(@"(\w+)", "g").Replace("aa", /proc/cb, 20))
+	// Searches by the same /regex in the callback.
+	for(var/flags in list("g", ""))
+		for(var/name in list("find", "find fails", "find long", "find char", "replace", "replacetext", "search",\
+				"recurse", "null", "number", "longer"))
+			run_case(name, flags)
+		// The callback's ASCII search doesn't turn the non-ASCII replacement to bytes.
+		run_case("find", flags, "éé a ééé a é", @"(é+|a)")
+		run_case("recurse", flags, "éé a ééé", @"(é+|a)")
+		// The /regex gets another pattern, or is released, while Replace() runs.
+		run_case("new", flags)
+		run_case("regex()", flags)
+		run_case("release", flags)
+		run_case("sleep", flags)
+	// A pattern with text every match must hold, which the pattern keeps a pointer to.
+	run_case("find", "g", "sing a ring", @"\w*ing")
+	run_case("new", "g", "sing a ring", @"\w*ing")
+	// An empty match, a range, and character positions.
+	run_case("find", "g", "abc", "(x*)")
+	action = "find"
+	R = regex(@"(\w+)", "g")
+	show("range", R.Replace("aa bb cc", /proc/cb, 2, 7))
+	show("chars", R.Replace_char("éé bb cc", /proc/cb, 2, 7))
+	show("replacetext", replacetext("aa bb", R, /proc/cb))
+	show("replacetext_char", replacetext_char("éé bb", R, /proc/cb))
+	// Deleted: the callback that deletes it ends there, as any proc whose src is deleted, and the rest go on.
+	run_case("del", "g")
+	run_case("del, new regex", "g")
+	action = "del"
+	R = regex(@"(\w+)", "g")
+	show("del, replacetext", replacetext("aa bb cc", R, /proc/cb))
+	// A non-global Replace() then has no /regex to set index on: a runtime error, as BYOND raises for it.
+	action = "del"
+	R = regex(@"(\w+)")
+	try
+		show("del ''", R.Replace("aa bb", /proc/cb))
+	catch(var/exception/e)
+		show("del ''", e.name)
+	// Errors in the callback, nested too, and Replace() again afterwards.
+	run_case("error", "g")
+	run_case("inner error", "g")
+	run_case("plain", "g")
+	run_case("recurse", "g")
+	sleep(2)
+	shutdown()
+
+/world/Error(exception/e)
+	world.log << "error: [e.name]"
