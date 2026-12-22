@@ -120,6 +120,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::textrange::TEXTRANGE,
     &server::fixes::charspan::CHARSPAN,
     &server::fixes::text2asciichar::TEXT2ASCIICHAR,
+    &server::fixes::splitchar::SPLITCHAR,
     &server::fixes::regexcallback::REGEXCALLBACK,
     &server::fixes::alistxor::ALISTXOR,
     &server::fixes::listleak::LISTLEAK,

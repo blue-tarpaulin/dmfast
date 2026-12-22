@@ -1,0 +1,9 @@
+regex, Start at the last character = ('é中c')
+regex, Start past the end = ()
+regex, a match just after Start = ('é中é中é','')
+regex, negative Start and End = ('é中é','中','é中')
+text, Start past the end = ()
+splittext_char by text: 0 wrong of 23840
+splittext_char by regex: 0 wrong of 28608
+splittext = ('abca','c')
+splittext_char on ASCII = ('abca','c')

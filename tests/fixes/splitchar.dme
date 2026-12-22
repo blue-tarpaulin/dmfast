@@ -1,0 +1,80 @@
+// splittext_char() on non-ASCII text should split as splittext() does on ASCII text of the same shape. By a regex,
+// BYOND adds Start's offset twice, so matches are missed or the search reads past the string (stock Windows crashes).
+// By text or a regex, an End past the end of the string makes a Start at the end give the whole text.
+var/list/swaps = list("a" = "é", "b" = "ж", "c" = "中", "d" = "😀", "A" = "É", "B" = "Ж")
+var/list/wrong = list()
+var/list/checked = list()
+
+// `s` with every letter (or every letter but `a` and `A`) made non-ASCII: the same shape.
+/proc/u(s, mixed)
+	. = ""
+	for(var/i in 1 to length(s))
+		var/c = copytext(s, i, i + 1)
+		. += (mixed && (c == "a" || c == "A")) || !swaps[c] ? c : swaps[c]
+
+/proc/str(v)
+	if(isnull(v))
+		return "null"
+	if(istype(v, /list))
+		var/list/l = v
+		var/list/parts = list()
+		for(var/part in l)
+			parts += "'[str(part)]'"
+		return "([parts.Join(",")])"
+	return "[v]"
+
+/proc/mapped(list/l, mixed)
+	. = list()
+	for(var/part in l)
+		. += isnull(part) ? null : u(part, mixed)
+
+/proc/check(name, want, got, info)
+	checked[name] += 1
+	if(str(want) != str(got) || !cmptextEx(str(want), str(got)))
+		wrong[name] += 1
+		if(wrong[name] == 1)
+			world.log << "[name] [info]: want [str(want)], got [str(got)]"
+
+// Where an offset in a string of length `n` is (0: the end; negative: from the end).
+/proc/position(i, n)
+	return i > 0 ? i : n + 1 + i
+
+/proc/equivalence()
+	var/list/subjects = list("", "a", "abBacd", "aabbab", "dddab", "abcdabcdabcd")
+	var/list/needles = list("a", "ab", "d", "abBacd", "x")
+	var/list/patterns = list("a", "ab", "a|d", "(a)b", "\[bd]+", "x")
+	for(var/mixed in 0 to 1)
+		for(var/s in subjects)
+			var/us = u(s, mixed)
+			var/n = length(s)
+			for(var/i in -n - 3 to n + 3)
+				for(var/j in -n - 3 to n + 3)
+					// An End before a Start past the first character is a separate BYOND bug (`textrange`).
+					if(position(i, n) > 1 && position(j, n) < position(i, n))
+						continue
+					for(var/delims in 0 to 1)
+						for(var/needle in needles)
+							var/at = "('[s]', '[needle]', [i], [j], [delims])"
+							check("by text", mapped(splittext(s, needle, i, j, delims), mixed), splittext_char(us, u(needle, mixed), i, j, delims), at)
+						for(var/p in patterns)
+							var/at = "('[s]', /[p]/, [i], [j], [delims])"
+							// `\[bd]` mapped is a class of two non-ASCII characters.
+							check("by regex", mapped(splittext(s, regex(p), i, j, delims), mixed), splittext_char(us, regex(u(p, mixed)), i, j, delims), at)
+	for(var/name in list("by text", "by regex"))
+		world.log << "splittext_char [name]: [wrong[name] || 0] wrong of [checked[name]]"
+
+/proc/show(label, v)
+	world.log << "[label] = [str(v)]"
+
+/world/New()
+	// Stock Windows crashes here: Start's offset, doubled, is past the string.
+	show("regex, Start at the last character", splittext_char("é中c", regex("中"), 3))
+	show("regex, Start past the end", splittext_char("é中c", regex("中"), 4, 99))
+	show("regex, a match just after Start", splittext_char("é中é中é中", regex("中"), 5))
+	show("regex, negative Start and End", splittext_char("é中é中é中", regex("中"), -4, -1, 1))
+	show("text, Start past the end", splittext_char("é中c", "中", 4, 99))
+	equivalence()
+	// The byte proc and ASCII text are unchanged.
+	show("splittext", splittext("abcabc", regex("b"), 3, 99))
+	show("splittext_char on ASCII", splittext_char("abcabc", regex("b"), 3, 99))
+	shutdown()
