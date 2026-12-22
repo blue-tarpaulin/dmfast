@@ -1,0 +1,20 @@
+new null: d 0 s 0 e 0 c 0, Cannot create objects of type null.
+new number: d 0 s 0 e 0 c 0, Cannot create objects of type null.
+new missing path text: d 0 s 0 e 0 c 0, Cannot create objects of type null.
+new null arglist: d 0 s 0 e 0 c 0, Cannot create objects of type null.
+new list value: d 0 s 0 e 0 c 1, new() called with an object of type /list instead of the type path itself
+new object value: d 0 s 0 e 0 c 0, new() called with an object of type /obj instead of the type path itself
+new /alist with args: d 0 s 0 e 0 c 0, arglist required in new /alist()
+new turf at a datum: d 0 s 0 e 0 c 0, bad loc
+new turf arglist: d 0 s 0 e 0 c 0, bad loc
+error in a called proc: d 0 s 0 e 0 c 0, Cannot create objects of type null.
+New() crashes: d 0 s 0 e 0 c 0, new crashed
+New() crashes, arglist: d 0 s 0 e 0 c 0, new crashed
+New() catches its own new: d 0 s 0 e 0 c 0, ok
+New() ok: d 0 s 0 e 0 c 0, ok
+New() slept: d 0
+obj in obj: 1
+alist: 2
+list 3, image 0, obj at turf 1
+d refs 3
+uncaught errors 100: d 0 s 0

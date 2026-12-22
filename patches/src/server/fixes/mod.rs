@@ -26,6 +26,7 @@ pub mod listleak;
 pub mod lumgender;
 pub mod minmax;
 pub mod mutableref;
+pub mod newleak;
 pub mod nulldiv;
 pub mod num2sig;
 pub mod outputleak;

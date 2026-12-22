@@ -1,0 +1,142 @@
+// newleak: a new that fails keeps references to its args on stock BYOND, so they are never freed: when an error
+// unwinds it (caught by a try), and, for a type it can't create, even when no try catches the error. Each case runs
+// twice to warm up, then 50 times more, and prints how the reference counts of its values grew; values no error keeps
+// must grow by 0 (or by what the new object now holds).
+/datum/dd
+	var/name
+
+// New() keeps its args only as long as it runs.
+/datum/crash/New(a, b)
+	CRASH("new crashed")
+
+/datum/nested/New(a)
+	try
+		var/t
+		new t(a)
+	catch
+
+/datum/quiet/New(a, b)
+
+/datum/sleeper/New(a)
+	sleep(1)
+
+#define CASE(label, op...) \
+	do { \
+		var/datum/dd/d = new; var/list/e = list(d); var/s = "str_[++serial]"; var/list/L = list(1); \
+		var/list/c = list(d, s); var/err = "ok"; var/kept; \
+		for(var/i in 1 to 2) { try { op; } catch(var/exception/x1) { err = x1.name } } \
+		var/bd = refcount(d); var/bs = refcount(s); var/be = refcount(e); var/bc = refcount(c); \
+		for(var/i in 1 to 50) { try { op; } catch(var/exception/x2) { err = x2.name } } \
+		world.log << "[label]: d [refcount(d) - bd] s [refcount(s) - bs] e [refcount(e) - be] c [refcount(c) - bc], [err]"; \
+		if(kept == "kept") world.log << "unused"; \
+		verify(label, d, e, c, s); \
+	} while(0)
+
+var/serial = 0
+
+// The values are still what they were: nothing was released twice.
+/proc/verify(label, datum/dd/d, list/e, list/c, s)
+	if(e.len != 1 || e[1] != d || c.len != 2 || c[1] != d || c[2] != s || copytext(s, 1, 5) != "str_")
+		world.log << "[label]: values changed"
+
+/proc/failing_new(d, s)
+	var/t
+	new t(d, s)
+
+/proc/failures()
+	var/null_type
+	var/number_type = 5
+	var/text_type = "/datum/no_such_type"
+	var/obj/o = new
+	var/turf_type = /turf
+	CASE("new null", new null_type(d, s, e))
+	CASE("new number", new number_type(e, s))
+	CASE("new missing path text", new text_type(d, s))
+	CASE("new null arglist", new null_type(arglist(c)))
+	CASE("new list value", var/v = c; new v(d, s))
+	CASE("new object value", new o(d, e))
+	CASE("new /alist with args", new /alist(d, s))
+	CASE("new turf at a datum", new turf_type(d))
+	CASE("new turf arglist", new /turf(arglist(list(d))))
+	CASE("error in a called proc", failing_new(d, s))
+
+/proc/in_new()
+	CASE("New() crashes", new /datum/crash(d, s))
+	CASE("New() crashes, arglist", new /datum/crash(arglist(c)))
+	CASE("New() catches its own new", kept = new /datum/nested(d))
+	CASE("New() ok", kept = new /datum/quiet(d, s))
+
+// A New() that sleeps keeps its args until it's done.
+/proc/sleeping_new()
+	var/datum/dd/d = new
+	var/before = refcount(d)
+	for(var/i in 1 to 50)
+		new /datum/sleeper(d)
+	world.log << "New() slept: d [refcount(d) - before]"
+
+// Constructions that succeed still take their args.
+/proc/controls()
+	var/datum/dd/d = new
+	var/obj/o = new
+	var/turf/T = locate(1, 1, 1)
+	var/obj/inside = new /obj(o)
+	world.log << "obj in obj: [inside.loc == o]"
+	var/list/pairs = list("a", d)
+	var/alist/A = new /alist(arglist(pairs))
+	world.log << "alist: [length(A)]"
+	var/list/L = new /list(3)
+	var/image/I = new /image(o)
+	var/type = /obj
+	var/obj/x = new type(T)
+	world.log << "list [length(L)], image [I.loc == o], obj at turf [x.loc == T]"
+	world.log << "d refs [refcount(d)]"
+
+var/uncaught = 0
+/world/Error(exception/e)
+	uncaught++
+
+/proc/uncaught_new(d, s)
+	var/t
+	new t(d, s)
+
+/proc/uncaught_crash(d, s)
+	new /datum/crash(d, s)
+
+/proc/uncaught_errors()
+	var/datum/dd/d = new
+	var/s = "str_[++serial]"
+	var/bd = refcount(d)
+	var/bs = refcount(s)
+	for(var/i in 1 to 50)
+		spawn(0)
+			uncaught_new(d, s)
+		spawn(0)
+			uncaught_crash(d, s)
+	sleep(5)
+	world.log << "uncaught errors [uncaught]: d [refcount(d) - bd] s [refcount(s) - bs]"
+
+/proc/leak(n)
+	var/null_type
+	for(var/i in 1 to n)
+		var/datum/dd/d = new
+		var/list/e = list(d)
+		var/s = "str_[i]"
+		try
+			new null_type(d, s, e)
+		catch
+		try
+			new /alist(d, s)
+		catch
+
+/world/New()
+	..()
+	var/n = text2num(world.params["n"])
+	if(n)
+		leak(n)
+	else
+		failures()
+		in_new()
+		sleeping_new()
+		controls()
+		uncaught_errors()
+	shutdown()

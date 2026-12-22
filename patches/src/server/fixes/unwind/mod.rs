@@ -1,4 +1,4 @@
-//! For `listleak`: releases what BYOND's C++ frames hold in locals when a runtime error unwinds them.
+//! For `listleak` and `newleak`: releases what BYOND's C++ frames hold in locals when a runtime error unwinds them.
 //!
 //! BYOND raises a caught error as a C++ exception, and these functions have no destructor for what they hold, so it
 //! stays referenced. A hooked function runs inside a wrapper frame with an unwind handler (SEH on Windows, a DWARF
@@ -6,9 +6,9 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
-use crate::base::Result;
 use crate::base::code::{self, Foreign, Stub};
 use crate::base::image::Image;
+use crate::base::{Result, ensure};
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -24,10 +24,11 @@ use windows as os;
 type Release = unsafe extern "C" fn(u32, u32);
 
 static RELEASE_VALUE: Foreign<Release> = Foreign::new();
+static RELEASE_ARGS: Foreign<Release> = Foreign::new();
 /// The innermost [`Guard`] (DM code runs on one thread).
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
 
-/// What a wrapper frame keeps: up to two (type, data) values.
+/// What a wrapper frame keeps: up to two (type, data) values, or one argument array.
 #[repr(C)]
 pub(super) struct Guard {
     prev: usize,
@@ -37,7 +38,9 @@ pub(super) struct Guard {
 }
 
 const GUARD: usize = size_of::<Guard>();
-const _: () = assert!(GUARD == 28);
+/// The offset of [`Guard::count`], which [`disarm`]'s stub zeroes.
+const COUNT: u8 = 8;
+const _: () = assert!(GUARD == 28 && std::mem::offset_of!(Guard, count) == COUNT as usize);
 
 /// Release what a guard holds, and drop it.
 ///
@@ -70,7 +73,16 @@ extern "C" fn leave(g: *mut Guard) {
     CURRENT.store(unsafe { (*g).prev }, Relaxed);
 }
 
-/// The guard's frame is unwound by an error: release what's still held.
+/// `new`'s wrapper is entered with its arguments, which it owns until New() takes them.
+extern "C" fn enter_new(g: *mut Guard, argv: u32, argc: u32) {
+    let prev = CURRENT.swap(g as usize, Relaxed);
+    let release = RELEASE_ARGS.addr();
+    // SAFETY: the wrapper's room for a guard. The count is a u16.
+    unsafe { g.write(Guard { prev, release, count: 1, values: [[argv, argc & 0xFFFF], [0; 2]] }) }
+}
+
+/// The guard's frame is unwound by an error, or `new` returned: release what's still held. On `new`'s return that is
+/// args only its "can't create this type" path leaves (they're zeroed where BYOND released them).
 extern "C" fn release_held(g: *mut Guard) {
     // SAFETY: the wrapper's guard, innermost as inner wrappers are gone.
     unsafe { drop_values(g) }
@@ -88,9 +100,11 @@ extern "C" fn record(ty: u32, data: u32) {
     }
 }
 
-/// The argument release, found by its own code.
+/// The argument release, found by its own code (`new` and the builtin procs both use it).
 pub(super) fn release_args(core: &Image) -> Result<usize> {
-    os::release_args(core)
+    let at = os::release_args(core)?;
+    RELEASE_ARGS.set(at);
+    Ok(at)
 }
 
 /// The value release, from the argument release's loop (read as shipped: its calls may be retargeted).
@@ -118,4 +132,28 @@ pub(super) fn guard_operator(core: &Image, f: usize, len: usize, copy: usize, co
         core.retarget(site + 1, os::tracked_copy as os::CopyFn)?;
     }
     guard(core, f, len, os::guard_operator)
+}
+
+/// Guard BYOND's `new` at `f`, by its callers: its entry holds a relocated address, so it isn't rewritten.
+pub(super) fn guard_new(core: &Image, f: usize) -> Result<()> {
+    let callers = core.probe_calls_to(f)?.len();
+    let stub = Stub::new()
+        .bytes_u32(&[0xB9], f as u32, &[]) // mov ecx,f
+        .jmp(os::guard_new as unsafe extern "C" fn())
+        .exec()?;
+    ensure!(core.redirect_calls(f, stub)?.len() == callers, "new: another feature has one of its callers");
+    Ok(())
+}
+
+/// Before the `call` at `site`, which takes the arguments over, let the running `new`'s guard go.
+pub(super) fn disarm(core: &Image, site: usize) -> Result<()> {
+    let stub = Stub::new()
+        .bytes(&[0x50]) // push eax
+        .bytes_u32(&[0xA1], CURRENT.as_ptr() as u32, &[]) // mov eax,[CURRENT]
+        .bytes(&[0x85, 0xC0, 0x74, 0x07]) // test eax,eax ; je over (no guard: nothing to let go)
+        .bytes(&[0xC7, 0x40, COUNT, 0, 0, 0, 0]) // mov dword [eax+COUNT],0
+        .bytes(&[0x58]) // pop eax
+        .jmp(core.call_target(site)?)
+        .exec()?;
+    core.retarget(site + 1, stub)
 }

@@ -120,6 +120,7 @@ pub static FEATURES: &[&Feature] = &[
     &server::fixes::regexcallback::REGEXCALLBACK,
     &server::fixes::alistxor::ALISTXOR,
     &server::fixes::listleak::LISTLEAK,
+    &server::fixes::newleak::NEWLEAK,
     &server::offline::OFFLINE,
     // Fixes for both programs.
     &common::fixes::inodes::INODES,

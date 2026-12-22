@@ -3,7 +3,7 @@
 use std::arch::naked_asm;
 use std::ffi::c_void;
 
-use super::{GUARD, Guard, enter, leave, record, release_held};
+use super::{GUARD, Guard, enter, enter_new, leave, record, release_held};
 use crate::base::Result;
 use crate::base::code::Foreign;
 use crate::base::image::Image;
@@ -148,6 +148,52 @@ pub(super) unsafe extern "C" fn guard_operator() {
         personality = sym personality,
         enter = sym enter,
         leave = sym leave,
+        frame = const FRAME,
+    )
+}
+
+/// Wraps `new` (cdecl: result, args, count, flag), jumped to with ecx = the original.
+#[unsafe(naked)]
+pub(super) unsafe extern "C" fn guard_new() {
+    naked_asm!(
+        ".cfi_startproc",
+        ".cfi_personality 0x1b, {personality}", // pc-relative
+        "push ebp",
+        ".cfi_def_cfa_offset 8",
+        ".cfi_offset ebp, -8",
+        "mov ebp, esp",
+        ".cfi_def_cfa_register ebp",
+        "sub esp, {frame}",
+        "mov [ebp-4], ecx",
+        "lea eax, [ebp-{frame}]",
+        "sub esp, 4",
+        "push dword ptr [ebp+16]",
+        "push dword ptr [ebp+12]",
+        "push eax",
+        "call {enter}",
+        "add esp, 16",
+        "push dword ptr [ebp+20]",
+        "push dword ptr [ebp+16]",
+        "push dword ptr [ebp+12]",
+        "push dword ptr [ebp+8]",
+        "call dword ptr [ebp-4]",
+        "add esp, 16",
+        "mov [ebp-8], eax",
+        "mov [ebp-12], edx",
+        "lea eax, [ebp-{frame}]",
+        "sub esp, 12",
+        "push eax",
+        "call {release}",
+        "mov eax, [ebp-8]",
+        "mov edx, [ebp-12]",
+        "mov esp, ebp",
+        "pop ebp",
+        ".cfi_def_cfa esp, 4",
+        "ret",
+        ".cfi_endproc",
+        personality = sym personality,
+        enter = sym enter_new,
+        release = sym release_held,
         frame = const FRAME,
     )
 }

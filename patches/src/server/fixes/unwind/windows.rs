@@ -2,7 +2,7 @@
 
 use std::arch::naked_asm;
 
-use super::{GUARD, Guard, enter, leave, record, release_held};
+use super::{GUARD, Guard, enter, enter_new, leave, record, release_held};
 use crate::base::Result;
 use crate::base::code::{self, Foreign};
 use crate::base::image::Image;
@@ -96,6 +96,51 @@ pub(super) unsafe extern "C" fn guard_operator() {
         handler = sym handler,
         enter = sym enter,
         leave = sym leave,
+        frame = const FRAME,
+    )
+}
+
+/// Wraps `new` (cdecl: result, args, count, flag), jumped to with ecx = the original.
+#[unsafe(naked)]
+pub(super) unsafe extern "C" fn guard_new() {
+    naked_asm!(
+        ".safeseh {handler}",
+        "push ebp",
+        "mov ebp, esp",
+        "sub esp, {frame}",
+        "mov [ebp-4], ecx",
+        "lea ecx, [{handler}]",
+        "push ecx",
+        "push dword ptr fs:[0]",
+        "mov fs:[0], esp",
+        "push dword ptr [ebp+16]",
+        "push dword ptr [ebp+12]",
+        "lea eax, [ebp-{frame}]",
+        "push eax",
+        "call {enter}",
+        "add esp, 12",
+        "push dword ptr [ebp+20]",
+        "push dword ptr [ebp+16]",
+        "push dword ptr [ebp+12]",
+        "push dword ptr [ebp+8]",
+        "call dword ptr [ebp-4]",
+        "add esp, 16",
+        "mov [ebp-8], eax",
+        "mov [ebp-12], edx",
+        "lea eax, [ebp-{frame}]",
+        "push eax",
+        "call {release}",
+        "add esp, 4",
+        "mov ecx, [ebp-{frame}-8]",
+        "mov fs:[0], ecx",
+        "mov eax, [ebp-8]",
+        "mov edx, [ebp-12]",
+        "mov esp, ebp",
+        "pop ebp",
+        "ret",
+        handler = sym handler,
+        enter = sym enter_new,
+        release = sym release_held,
         frame = const FRAME,
     )
 }
