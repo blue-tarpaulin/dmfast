@@ -54,7 +54,7 @@ Most of the problems are one of three kinds:
 | CRC-32 checksum | 0.07 s | 6% | The checksum is computed one byte per step. | Process eight bytes per step ([slicing-by-8](https://en.wikipedia.org/wiki/Computation_of_cyclic_redundancy_checks#Byte-slicing_using_multiple_tables)); same result. |
 | Var list inheritance (Windows) | 0.04 s | 4% | A type with no vars of its own rebuilds its parent's var list and gets the same list back. | Reuse the parent's list. |
 | Memory allocator | 0.04 s, +8 MB | 3% | Same as the compiler. | Same as the compiler. |
-| Icon state names (Windows) | 0.03 s | 3% | Comparing icon state names makes locale lookups for every character. | Use 256-entry lookup tables. |
+| .dmi keywords (Windows) | 0.03 s | 3% | Comparing .dmi metadata keywords makes locale lookups for every character. | Use 256-entry lookup tables. |
 | String table load (Windows) | ~0.02 s | ~2% | After the load, a rebuild re-checks every entry's checksum (always passing) and relinks the tree the load just built. | Skip the re-check after a fresh load. With a hash table for string lookups, skip the relink too. |
 
 ### In-round

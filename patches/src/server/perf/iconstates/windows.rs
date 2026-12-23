@@ -11,7 +11,7 @@ use crate::base::feature::Ctx;
 use crate::base::{Result, ensure};
 
 /// The builder: push 0Fh ; push 0 ; call new_list ; ... ; mov [ebp+10h],eax ; ... ; mov [ebp-4],edx (the list) ;
-/// loop over the icon's states: skip by the movement flag (test byte [state+10h],4) ; push -1 ; push [state+14h] ;
+/// loop over the icon's states: skip by the tile sub-state flag (test byte [state+10h],4) ; push -1 ; push [state+14h] ;
 /// call text ; push 6 ; push eax ; call value ; push [null] x2 ; push edx ; push eax ; push [ebp-4] ; push [ebp+10h] ;
 /// call set ; add esp,28h ; next. Nothing else in the loop touches the list.
 const BUILDER: &str = "6A 0F 6A 00 E8 ?? ?? ?? ?? 83 C4 04 50 E8 ?? ?? ?? ?? 83 C4 08 89 45 10 80 7F 04 00 89 55 FC 75 0F \

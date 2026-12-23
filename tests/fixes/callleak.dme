@@ -50,9 +50,13 @@ var/lib
 		call(t, /datum/thing/proc/pr)(arglist(list(i, i)))
 
 /proc/leak_ext(n)
+	var/h_noop = load_ext(lib, "byond:noop")
+	var/h_text = load_ext(lib, "noop_text")
 	for(var/i in 1 to n)
 		call_ext(lib, "byond:noop")(arglist(list(list(i))))
 		call_ext(lib, "noop_text")(arglist(list(list(i), 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)))
+		HANDLE_CALL(h_noop)(arglist(list(list(i), 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)))
+		HANDLE_CALL(h_text)(arglist(list(list(i), 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)))
 
 /proc/check()
 	var/datum/thing/t = new

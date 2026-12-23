@@ -12,7 +12,7 @@ use crate::base::Result;
 use crate::base::code::read;
 use crate::base::feature::{Ctx, Feature, Hosts, install};
 use crate::base::sync::Installed;
-use crate::server::layout::THING_LOOK;
+use crate::server::layout::THING_CHANGE;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -32,7 +32,7 @@ pub static TURFPF: Feature = Feature::perf(
 const J: u32 = 8;
 /// Turfs between stages.
 const S: u32 = 3;
-/// A thing's next id (literal in each platform's loop signature); its appearance: [`THING_LOOK`].
+/// A thing's next id (literal in each platform's loop signature); its change counter: [`THING_CHANGE`].
 const NEXT: usize = 0x48;
 /// A turf's hash chain node: turf id, next node, first object id, and first mob id.
 const NODE_NEXT: usize = 0x04;
@@ -140,7 +140,7 @@ unsafe fn things((count, table): (usize, usize), mut id: u32, mut d: u32) {
             }
             if d == 1 {
                 touch(thing + NEXT);
-                return touch(thing + THING_LOOK);
+                return touch(thing + THING_CHANGE);
             }
             id = read(thing + NEXT);
             d -= 2;

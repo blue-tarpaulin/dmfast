@@ -24,6 +24,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `splitchar` (safe): `splittext_char()` on non-ASCII text takes Start and End as `splittext()` does, and a regex delimiter with a Start no longer crashes.
 - **New fix:** `jpeggray` (safe): a grayscale JPEG icon keeps its shades of gray instead of turning every pixel but black into white.
 - **New fix:** `jpeghang` (safe, Windows): a truncated or damaged JPEG no longer hangs DreamDaemon on a message box.
+- **Fix change:** `dbbignum` (safe): also covers numbers such as 1.95 and 1.9375, which a database query stored as `NULL` or infinity.
 - **New fix:** `jpegcrash` (safe, Windows): a CMYK JPEG, or one with a bad marker after its pixels, no longer crashes DreamDaemon.
 
 ## 8.2.4
@@ -55,7 +56,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **New fix:** `overlayleak` (safe, Windows): using a `/mutable_appearance` whose overlays changed no longer leaks memory.
 - **New fix:** `sha1leak` (safe): `sha1()` no longer leaks memory.
 - **New fix:** `dbleak` (safe): `/database/query`'s `GetRowData()` and `Columns()` no longer leak their lists.
-- **New fix:** `callleak` (safe): `call()` and `call_ext()` with `arglist()` or named args no longer leak their args.
+- **New fix:** `callleak` (safe): `call()` and `call_ext()` with `arglist()` or named args no longer leak their args. BYOND 516.1693 fixed `call_ext(lib, fn)`, but a `load_ext()` handle's long arglist still leaks, so the fix covers that.
 - **New fix:** `overridetype` (extended): a subtype with the same name as a proc on its type (`/obj/door/open` and `/obj/door/open()`) is its own type instead of being merged into the proc or reported as a duplicate.
 - **New fix:** `outputleak` (safe): `..()` in `operator<<` and `operator>>` overloads no longer leaks its args, including when `>>` fails with "bad input src".
 - **New fix:** `inputop` (safe): `A >> x` with an `operator>>` overload no longer crashes DreamDaemon or corrupts memory.

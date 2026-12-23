@@ -1,4 +1,4 @@
-//! `dmicmp`: icon state names are compared with two lookup tables instead of two locale calls per character
+//! `dmicmp`: the .dmi metadata keyword compare uses two lookup tables instead of two locale calls per character
 //! (Windows).
 //!
 //! BYOND's compare skips characters that aren't letters or digits and ignores case: for each character it calls the
@@ -15,7 +15,7 @@ mod verify;
 mod windows;
 
 pub static DMICMP: Feature =
-    Feature::perf(Hosts::SERVER, "dmicmp", "icon state name compare", install!(windows: windows::install))
+    Feature::perf(Hosts::SERVER, "dmicmp", "dmi keyword compare", install!(windows: windows::install))
         .stats(print_stats);
 
 fn print_stats() {

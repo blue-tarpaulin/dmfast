@@ -1,9 +1,9 @@
-//! `dbbignum` (forum report 2988144): database numbers between 8.32 billion and 2^33 (and their negatives) are no
-//! longer written as NULL.
+//! `dbbignum` (forum report 2988144): database numbers that aren't whole are no longer written as NULL or infinity.
 //!
 //! The SQL-literal writer tests a float for infinity or NaN with the mask `0x07F80000` instead of `0x7F800000`
-//! (`and eax,mask ; cmp eax,mask`), so values like `[0x1F0000000, 0x200000000)`, and the same range in each binade,
-//! become `NULL` or `1e2000`. The fix writes the right mask in both instructions with one write.
+//! (`and eax,mask ; cmp eax,mask`), so any non-whole or out-of-int range number whose exponent field ends in 1111
+//! (`[1.9375, 2)`, `[126976, 131072)`, `[8321499136, 2^33)`, and the same range in each binade) becomes `NULL` or
+//! `1e2000`. The fix writes the right mask in both instructions with one write.
 
 use crate::base::Result;
 use crate::base::feature::{Ctx, Feature, Hosts, Tier, install};
@@ -11,7 +11,7 @@ use crate::base::feature::{Ctx, Feature, Hosts, Tier, install};
 pub static DBBIGNUM: Feature = Feature::fix(
     Hosts::SERVER,
     "dbbignum",
-    "database numbers 8.32e9 to 2^33 are not NULL",
+    "database numbers like 1.95 and 8.4e9 are not NULL",
     Tier::Safe,
     install!(windows: install, linux: install),
 );

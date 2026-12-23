@@ -1,6 +1,6 @@
 // max()/min() with null (forum report 2816779): null counts as 0 against numbers, so the result is the number 0 whichever
 // side it is on (stock returns null when null beats a negative number); against text, the text wins in
-// either order (stock picks the first argument).
+// either order (stock returns null for max("a", null) and the text for max(null, "a"); min gives null both ways).
 /proc/nul()
 	return null
 

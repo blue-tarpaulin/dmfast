@@ -1,4 +1,4 @@
-//! `dmicmp`, Windows: byondcore's icon state name compare (cdecl) is hooked at entry.
+//! `dmicmp`, Windows: byondcore's .dmi metadata keyword compare (cdecl) is hooked at entry.
 
 use std::ops::Range;
 use std::sync::OnceLock;
@@ -139,7 +139,7 @@ unsafe extern "C" fn compare(a: *const u8, b: *const u8) -> i32 {
 
 pub(super) fn print_stats() {
     eprintln!(
-        "dmfast: icon state name compare fast={FAST} fallback={FALLBACK} verify={} mismatches={}",
+        "dmfast: dmi keyword compare fast={FAST} fallback={FALLBACK} verify={} mismatches={}",
         driver::verify(),
         verify::MISMATCHES
     );
@@ -149,7 +149,7 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
     let (tu, ia) = (core.ucrt_slot("toupper")?, core.ucrt_slot("isalnum")?);
     let pattern = COMPARE.replace("{tu}", &hx(tu)).replace("{ia}", &hx(ia));
-    let f = core.find_unique(&pattern, "icon state name compare")?;
+    let f = core.find_unique(&pattern, "dmi keyword compare")?;
     let (toupper, isalnum) = (core.ptr_at(tu)?, core.ptr_at(ia)?);
     let pctype = ucrt_export("__pctype_func")?;
     let found = Found {

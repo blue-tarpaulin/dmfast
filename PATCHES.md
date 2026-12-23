@@ -52,7 +52,7 @@ on, and how much more peak memory the patch uses. `map_cpu` numbers are with ~50
 | CRC-32 | `crc` | both | 0.07 s | 6% | Checksums eight bytes per step |
 | Var list inheritance | `varlist` | Windows | 0.04 s | 4% | Types without own vars reuse the parent's var list |
 | mimalloc | `mimalloc` | both | 0.04 s, +8 MB | 3% | mimalloc for small blocks, the system heap for larger ones |
-| Icon state name compare | `dmicmp` | Windows | 0.03 s | 3% | Table-based .dmi icon state name compare |
+| .dmi keyword compare | `dmicmp` | Windows | 0.03 s | 3% | Table-based compare of .dmi metadata keywords |
 | String table load | `strtable` | Windows | ~0.02 s | ~2% | Native string table load; skips the redundant rebuild |
 
 ### In-round

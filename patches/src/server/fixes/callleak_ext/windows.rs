@@ -20,6 +20,11 @@ pub(super) const ALLOC_CALL: &str = "8D 85 ?? ?? ?? ?? 56 50 E8";
 /// push eax ; call cleanup
 pub(super) const CLEANUP: [&str; 2] = ["8D 85 ?? ?? ?? ?? 50 E8", "8D 85 ?? ?? ?? ?? 83 C4 ?? 50 E8"];
 
+/// The call right before a cleanup, if there is one: call ; add esp,x
+pub(super) fn before(core: &Image, at: usize) -> Result<Option<usize>> {
+    Ok(core.is_at(at - 8, "E8 ?? ?? ?? ?? 83 C4 ??")?.then_some(at - 8))
+}
+
 /// Whether code starts with a bare return (`ret`, `ret 0`).
 pub(super) fn is_ret(code: &[u8]) -> bool {
     matches!(code, [0xC3, ..] | [0xC2, 0, 0, ..])

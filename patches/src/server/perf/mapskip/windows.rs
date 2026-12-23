@@ -7,7 +7,7 @@ use super::{KEY, LEFT, LOOK, MASK, NEXT, RIGHT, verify};
 use crate::base::code::{Cond, Foreign, read};
 use crate::base::feature::Ctx;
 use crate::base::{Result, ensure};
-use crate::server::layout::{RECORD_FLAGS, SEEN, THING_LOOK};
+use crate::server::layout::{RECORD_FLAGS, SEEN, THING_CHANGE};
 
 /// The check: SEH frame ; esi = tree ; [ebp-50h] = -1 ; init the temporary record at [ebp-68h] (call at +33h) ; its
 /// key [ebp-4Ch] = id ; find or insert it (&inserted = [ebp+0Bh]; call at +4Fh) ; esi = record, none: return 0 ; not
@@ -90,7 +90,7 @@ unsafe extern "C" fn fast_stub() {
         "9:",
         "jmp dword ptr [{original}]",
         key = const KEY,
-        obj_look = const THING_LOOK,
+        obj_look = const THING_CHANGE,
         look = const LOOK,
         next = const NEXT,
         flags = const RECORD_FLAGS,
@@ -108,7 +108,7 @@ unsafe extern "C" fn fast_stub() {
 /// As the check's call.
 unsafe extern "thiscall" fn verify_hook(tree: usize, id: u32, obj: usize, next: u32) -> u32 {
     // SAFETY: the check's arguments (caller): a live tree and object; ORIGINAL runs the check.
-    unsafe { verify::check(tree, id, read(obj + THING_LOOK), next, || ORIGINAL.get()(tree, id, obj, next)) }
+    unsafe { verify::check(tree, id, read(obj + THING_CHANGE), next, || ORIGINAL.get()(tree, id, obj, next)) }
 }
 
 pub(super) fn install(cx: &Ctx) -> Result<String> {

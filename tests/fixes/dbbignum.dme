@@ -1,11 +1,12 @@
-// Forum report 2988144: numbers from 8.32e9 up to 2^33 (and negatives) became NULL in a database query.
+// Forum report 2988144: numbers from 8.32e9 up to 2^33, and others such as 1.95 and 1.9375 (and negatives), became NULL in
+// a database query.
 /world/New()
 	..()
 	var/database/db = new("dbbignum.db")
 	var/database/query/q = new("CREATE TABLE t (k INTEGER, v)")
 	q.Execute(db)
 	var/k = 0
-	for(var/n in list(5, 2147483647, 4294967296, 8300000000, 8330000000, 8400000000, 8452010000, -8452010000, 8589934592, 9000000000))
+	for(var/n in list(5, 2147483647, 4294967296, 8300000000, 8330000000, 8400000000, 8452010000, -8452010000, 8589934592, 9000000000, 1.95, 1.9375, -1.95))
 		k++
 		var/database/query/i = new("INSERT INTO t VALUES (?, ?)", k, n)
 		i.Execute(db)

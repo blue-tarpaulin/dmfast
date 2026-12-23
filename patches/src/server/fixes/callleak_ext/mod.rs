@@ -2,7 +2,8 @@
 //!
 //! Both call_ext() opcodes that take an `arglist()` copy the list's items into a buffer, referencing each, but the
 //! buffer's cleanup does nothing, so every item stays referenced for good. A long list's allocated block is leaked too.
-//! The cleanup releases the items and frees the block.
+//! The cleanup releases the items and frees the block. An opcode whose cleanup BYOND already makes release everything
+//! is left alone (516.1693 does for `call_ext(lib, fn)`, not for a `load_ext()` handle): releasing twice would be a bug.
 //!
 //! Safe: the cleanup runs when the call is done with the buffer, and the items were referenced for it alone.
 
@@ -71,63 +72,113 @@ fn shipped_target(core: &Image, call: usize) -> Result<usize> {
     Ok((call + 5).wrapping_add(shipped_u32(core, call + 1)? as i32 as usize))
 }
 
-fn allocs(core: &Image, f: usize) -> Result<(Vec<usize>, Vec<u32>)> {
-    let back = os::ALLOC_CALL.split(' ').count() - 1;
-    let mut calls = Vec::new();
-    let mut buffers = Vec::new();
-    for &at in core.probe_calls_to(f)?.iter() {
-        if core.is_at(at - back, os::ALLOC_CALL)? {
-            calls.push(at);
-            buffers.push(core.u32_at(at - back + 2)?);
-        }
-    }
-    ensure!((1..=2).contains(&calls.len()), "call_ext(arglist()): {} buffer allocations", calls.len());
-    Ok((calls, buffers))
+/// How far after an allocation its opcode's cleanup is.
+const REACH: usize = 0x400;
+/// How much of a function to look into for its call to the release.
+const BODY: usize = 0x30;
+
+/// An opcode's call to the buffer allocation, and the frame slot of the buffer it passes.
+struct Alloc {
+    call: usize,
+    buffer: u32,
 }
 
-fn cleanups(core: &Image, first: usize, buffers: &[u32]) -> Result<Vec<usize>> {
+/// A call to the buffer cleanup: the pattern's start, its length, the `call`, and the frame slot of the buffer.
+struct Cleanup {
+    at: usize,
+    len: usize,
+    call: usize,
+    target: usize,
+    buffer: u32,
+}
+
+fn allocs(core: &Image, f: usize) -> Result<Vec<Alloc>> {
+    let back = os::ALLOC_CALL.split(' ').count() - 1;
+    let mut found = Vec::new();
+    for &at in core.probe_calls_to(f)?.iter() {
+        if core.is_at(at - back, os::ALLOC_CALL)? {
+            found.push(Alloc { call: at, buffer: core.u32_at(at - back + 2)? });
+        }
+    }
+    ensure!(!found.is_empty(), "call_ext(arglist()): no buffer allocation");
+    Ok(found)
+}
+
+/// Every call to the cleanup that BYOND leaves empty, where the pattern's buffer is one an allocation passes.
+fn cleanups(core: &Image, allocs: &[Alloc]) -> Result<Vec<Cleanup>> {
     let mut found = Vec::new();
     for pat in os::CLEANUP {
         let len = pat.split(' ').count();
         for &at in core.probe_all(pat)?.iter() {
-            if !buffers.contains(&shipped_u32(core, at + 2)?) {
+            let buffer = shipped_u32(core, at + 2)?;
+            if !allocs.iter().any(|a| a.buffer == buffer) {
                 continue;
             }
             let call = at + len - 1;
             let target = shipped_target(core, call)?;
             if core.haystack(target, 3).is_ok_and(os::is_ret) {
-                found.push((at, len, call, target));
+                found.push(Cleanup { at, len, call, target, buffer });
             }
         }
     }
-    found.sort_unstable();
-    let (_, _, _, cleanup) = *found
+    found.sort_unstable_by_key(|c| c.at);
+    let target = allocs
         .iter()
-        .find(|&&(at, ..)| at > first && at < first + 0x400)
+        .find_map(|a| found.iter().find(|c| c.at > a.call && c.at < a.call + REACH))
+        .map(|c| c.target)
         .ok_or("call_ext(arglist()): no buffer cleanup after the allocation")?;
-    let mut calls = Vec::new();
-    let mut cleaned = Vec::new();
-    for &(at, len, call, target) in found.iter().filter(|&&(.., t)| t == cleanup) {
-        core.rely(at, len + 4)?;
-        core.rely(target, 1)?;
-        calls.push(call);
-        cleaned.push(core.u32_at(at + 2)?);
-    }
-    ensure!(buffers.iter().all(|b| cleaned.contains(b)), "call_ext(arglist()): a buffer without cleanup");
-    Ok(calls)
+    found.retain(|c| c.target == target);
+    Ok(found)
+}
+
+/// Whether BYOND itself releases the buffer's items when it gets to the cleanup at `at`: the call before it, which
+/// the cleanup follows right away, is to a function that calls the release (and frees the block), not to the release
+/// itself. (An unrelocated call, which targets its own operand, is no function.)
+fn cleaned(core: &Image, at: usize, release: usize) -> Result<bool> {
+    let Some(call) = os::before(core, at)? else {
+        return Ok(false);
+    };
+    let target = core.call_target(call)?;
+    let own = target != release
+        && !(target..target + BODY).contains(&call)
+        && core.calls_in(target, BODY, release).is_ok_and(|calls| !calls.is_empty());
+    Ok(own)
 }
 
 pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
+    let release = values::release(cx)?;
     let f = core.find_unique(os::ALLOC, "call_ext(arglist()) buffer allocation")?;
     let free = os::free(core, f)?;
-    let (calls, buffers) = allocs(core, f)?;
-    let cleanups = cleanups(core, calls[0], &buffers)?;
+    let allocs = allocs(core, f)?;
+    let cleanups = cleanups(core, &allocs)?;
+    // The opcodes whose cleanup BYOND leaves empty: those that pass a buffer something cleans up (not another caller
+    // of the allocation) and whose own code, right after the allocation, doesn't get to a cleanup BYOND made work.
+    let mut opcodes = 0;
+    let mut hooked = Vec::new();
+    for a in allocs.iter().filter(|a| cleanups.iter().any(|c| c.buffer == a.buffer)) {
+        opcodes += 1;
+        let next = cleanups.iter().find(|c| c.at > a.call && c.at < a.call + REACH);
+        if !next.map_or(Ok(false), |c| cleaned(core, c.at, release))? {
+            hooked.push(a);
+        }
+    }
+    ensure!((1..=2).contains(&opcodes), "call_ext(arglist()): {opcodes} buffer allocations");
+    ensure!(!hooked.is_empty(), "call_ext(arglist()): BYOND releases the buffers itself");
+    let mut open = Vec::new();
+    for c in cleanups.iter().filter(|c| hooked.iter().any(|a| a.buffer == c.buffer)) {
+        if !cleaned(core, c.at, release)? {
+            core.rely(c.at, c.len + 4)?;
+            core.rely(c.target, 1)?;
+            open.push(c.call);
+        }
+    }
+    let calls: Vec<usize> = hooked.iter().map(|a| a.call).collect();
     FOUND.commit(
         cx,
         Found {
             alloc: Foreign::at(f),
-            release: Foreign::at(values::release(cx)?),
+            release: Foreign::at(release),
             free,
             used: usize::from(core.u8_at(f + os::USED)?),
             block: usize::from(core.u8_at(f + os::BLOCK)?),
@@ -136,8 +187,8 @@ pub(super) fn install(cx: &Ctx) -> Result<String> {
     for &at in &calls {
         core.retarget(at + 1, alloc as extern "C" fn(usize, u32) -> usize)?;
     }
-    for &at in &cleanups {
+    for &at in &open {
         core.retarget(at + 1, cleanup as extern "C" fn(usize))?;
     }
-    Ok(core.report(&[calls, cleanups].concat()))
+    Ok(core.report(&[calls, open].concat()))
 }

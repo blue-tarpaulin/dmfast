@@ -11,8 +11,8 @@ const IMAGE: u32 = 0x0D;
 const RECORD: usize = 0x24;
 
 /// The handler (cdecl: a value's type and data): push ebp ; mov ebp,esp ; push ebx ; mov ebx,[ebp+8] ;
-/// movzx eax,bl ; sub eax,1 ; je obj ; sub eax,1 ; je mob ; sub eax,1 ; jne done ; (turf) mov ecx,[ebp+0Ch] ;
-/// cmp ecx,[turf_count] ; jae done ; mov eax,[turfs] ; mov ecx,[eax+ecx*4] ; test ecx,ecx ; je done ;
+/// movzx eax,bl ; sub eax,1 ; je turf ; sub eax,1 ; je obj ; sub eax,1 ; jne done ; (mob) mov ecx,[ebp+0Ch] ;
+/// cmp ecx,[mob_count] ; jae done ; mov eax,[mobs] ; mov ecx,[eax+ecx*4] ; test ecx,ecx ; je done ;
 /// add ecx,50h ; pop ebx ; pop ebp ; jmp release
 const EMPTIED: &str = "55 8B EC 53 8B 5D 08 0F B6 C3 83 E8 01 74 ?? 83 E8 01 74 ?? 83 E8 01 75 ?? 8B 4D 0C 3B 0D ?? ?? \
                        ?? ?? 73 ?? A1 ?? ?? ?? ?? 8B 0C 88 85 C9 74 ?? 83 C1 50 5B 5D E9";

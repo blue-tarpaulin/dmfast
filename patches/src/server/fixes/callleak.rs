@@ -3,7 +3,8 @@
 //! The two opcodes copy their argument lists and then fail to release the original or the temporary buffer. This
 //! feature releases both originals and copied values once the calls finish, including failed and long-list calls.
 //! Each part installs only where BYOND still leaks: 516.1689 releases up to 10 copied args of call_ext() itself (the
-//! cleanup then finds nothing to release for them), and 516.1690 no longer copies the arglist of `call()`.
+//! cleanup then finds nothing to release for them), 516.1690 no longer copies the arglist of `call()`, and 516.1693
+//! releases every arg of `call_ext(lib, fn)(arglist())` but still leaks a `load_ext()` handle's.
 //!
 //! Safe: each release runs after the call is done with its own referenced copy.
 
@@ -25,8 +26,7 @@ pub static CALLLEAK: Feature = Feature::fix(
     Tier::Safe,
     install!(windows: install, linux: install),
 )
-.since(516_1648)
-.fixed_in(516_1693, "https://www.byond.com/forum/post/2993728");
+.since(516_1648);
 
 fn install(cx: &Ctx) -> Result<String> {
     let mut parts = cx.parts();

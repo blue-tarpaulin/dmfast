@@ -21,6 +21,11 @@ pub(super) const ALLOC_CALL: &str = "FF B5 ?? ?? ?? ?? E8";
 /// The buffer's cleanup, after the call and in the handler for a throwing call: push [ebp-x] ; call cleanup
 pub(super) const CLEANUP: [&str; 1] = ["FF B5 ?? ?? ?? ?? E8"];
 
+/// The call right before a cleanup, if there is one: call ; pop reg
+pub(super) fn before(core: &Image, at: usize) -> Result<Option<usize>> {
+    Ok((core.u8_at(at - 6)? == 0xE8 && (0x58..=0x5F).contains(&core.u8_at(at - 1)?)).then_some(at - 6))
+}
+
 /// Whether code starts with a bare return.
 pub(super) fn is_ret(code: &[u8]) -> bool {
     code.first() == Some(&0xC3)
