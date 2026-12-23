@@ -4,10 +4,11 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
+- **BYOND 516.1694:** adapts the Linux map patches (`turfvar`, `turfpf`) to the new build.
 - **New fix:** `lumgender` (safe): a type with `luminosity` of 8 or more no longer changes its `gender`.
 - **New fix:** `jsonkeys` (safe): `json_encode()` quotes number keys, so lists and alists with numbers as keys encode to valid JSON.
 - **New fix:** `errorcall` (safe): procs called from `world/Error` while it handles a stack overflow now return to it (BYOND 516.1667 and later).
-- **New fix:** `dirremove` (safe): removing `null`, `0`, or `""` from a savefile's `dir` no longer wipes the savefile.
+- **New fix:** `dirremove` (safe) removing `null`, `0`, or `""` from a savefile's `dir` no longer wipes the savefile.
 - **New fix:** `importfile` (safe, Linux): `savefile.ImportText()` from a file no longer crashes DreamDaemon on BYOND 516.1690 and later.
 - **New fix:** `jpegsize` (safe, Linux): `Width()` and `Height()` of a JPEG icon give its size instead of 0.
 - **New fix:** `textrange` (safe): `_char` text procs given an End before the Start behave like the byte procs, and `splicetext()` and `splicetext_char()` swap the two positions.
