@@ -10,6 +10,7 @@ pub mod finalpath;
 pub mod indent;
 pub mod macrospace;
 pub mod mapcolors;
+pub mod newslash;
 pub mod objworld;
 pub mod overridetype;
 pub mod procargs;

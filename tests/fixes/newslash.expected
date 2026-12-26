@@ -1,0 +1,6 @@
+dm: newslash.dme:5:error: [ can't follow / in a type path (use text2path() to build one from text)
+dm: newslash.dme:6:error: [ can't follow / in a type path (use text2path() to build one from text)
+dm: newslash.dme:7:error: [ can't follow / in a type path (use text2path() to build one from text)
+dm: newslash.dme:8:error: [ can't follow / in a type path (use text2path() to build one from text)
+dm: newslash.dme:9:error: [ can't follow / in a type path (use text2path() to build one from text)
+dm: no .dmb

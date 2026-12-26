@@ -4,6 +4,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
+- **New fix:** `newslash` (extended): `new /obj/item/[name]` is a compile error instead of making an `/obj/item` and indexing it at runtime.
 - **BYOND 516.1694:** adapts the Linux map patches (`turfvar`, `turfpf`) to the new build.
 - **New fix:** `lumgender` (safe): a type with `luminosity` of 8 or more no longer changes its `gender`.
 - **New fix:** `jsonkeys` (safe): `json_encode()` quotes number keys, so lists and alists with numbers as keys encode to valid JSON.

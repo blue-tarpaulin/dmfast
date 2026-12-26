@@ -73,6 +73,7 @@ pub static FEATURES: &[&Feature] = &[
     &compiler::fixes::varlimit::VARLIMIT,
     &compiler::fixes::finalpath::FINALPATH,
     &compiler::fixes::overridetype::OVERRIDETYPE,
+    &compiler::fixes::newslash::NEWSLASH,
     // DreamDaemon bug fixes.
     &server::fixes::urlcrlf::URLCRLF,
     &server::fixes::jsonutf::JSONUTF,

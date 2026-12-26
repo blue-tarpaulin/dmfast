@@ -1,0 +1,22 @@
+// `new T/[x]` is not a path built from x: stock compiles it as `(new T)[x]`. The lines after those still compile.
+/obj/a/b
+
+/proc/f(x)
+	var/o = new /obj/a/[x]
+	o = new/obj/a/[x]
+	o = new /obj/[x]
+	o = new /obj/a/[x](src)
+	o = new /list/ [x]
+	o = new /obj/a/
+	o = new /obj/a/(src)
+	o = new /obj/a/ {name="q"}
+	o = new /obj/a/ in o
+	o = new /datum/idx[x]
+	o = new /datum/idx()[x]
+
+/datum/idx/proc/operator[](i)
+	return i
+
+world/New()
+	f("b")
+	shutdown()
