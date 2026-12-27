@@ -4,17 +4,19 @@
 usage: compat.py [--phase PHASE] [--work DIR] [--suite-cache DIR] <BYOND version> <installer> <project.dme>
 
 Checks: identical .dmb, verify mode, world load and output, bug fixes (fixtest.py), DM test suite
-(dmtests.py), the newest auxtools 3 release finding BYOND's functions as on stock, and on Windows DreamSeeker's patches
-(installed with --client, checked with --audit). Writes a Markdown row to compat-<os>-<version>.md (the open-source
+(dmtests.py), naptime (naptime.py), the newest auxtools 3 release finding BYOND's functions as on stock, and on Windows
+DreamSeeker's patches (installed with --client, checked with --audit). Writes a Markdown row to
+compat-<os>-<version>.md (the open-source
 installer, dmfast-install-oss.exe: compat-<os>-<version>-oss.md, its row's version with -oss) and $GITHUB_STEP_SUMMARY.
-Phases (setup project verify load world fixes suite auxtools report) share state through --work; report fails the run.
+Phases (setup project verify load world fixes suite naptime auxtools report) share state through --work; report fails
+the run.
 """
 import argparse, json, os, re, shutil, statistics, subprocess, sys, tempfile, time, zipfile
 import urllib.request
 from itertools import takewhile
 from pathlib import Path
 
-import byond, dmtests, fixtest
+import byond, dmtests, fixtest, naptime
 from byond import DD, DM, OS, ROOT, WIN, world_lines
 
 DD_ARGS = ["-trusted", "-invisible", "-ip", "127.0.0.1"]
@@ -44,7 +46,7 @@ def row(cells):
 def stop(result, note):
     """A build with nothing to compare (no download, stock broken): record it, pass, no more phases."""
     log(f"== {VERSION} {OS}: {note}")
-    row([S.get("real", "-"), OS, result] + [""] * 11)
+    row([S.get("real", "-"), OS, result] + [""] * 12)
     S["done"] = 1
     save()
     sys.exit(0)
@@ -295,6 +297,13 @@ def suite():
             S["suite"] = f"FAIL: {S['suite']}"
 
 
+def naptime_suite():
+    failed, S["naptime"] = naptime.check(FAST, STOCK)
+    if failed:
+        fail("naptime differs between stock and dmfast")
+        S["naptime"] = f"FAIL: {S['naptime']}"
+
+
 def latest_auxtools():
     """(tag, path of its debug server library) of the newest auxtools 3 release, downloaded into WORK."""
     def get(url):
@@ -351,7 +360,7 @@ def auxtools():
 
 # The table columns a phase fills, for a phase CI cut at its time limit (compat-work/timeout-<phase>).
 COLUMNS = {"project": ["t_fast"], "verify": ["verify"], "load": ["l_stock", "l_fast"], "world": ["w_out"],
-           "fixes": ["fixes"], "suite": ["suite"], "auxtools": ["auxtools"]}
+           "fixes": ["fixes"], "suite": ["suite"], "naptime": ["naptime"], "auxtools": ["auxtools"]}
 
 
 def report():
@@ -372,16 +381,18 @@ def report():
     log(f"== {VERSION} ({real}) {OS}: {result}")
     log(f"compile {PROJECT.name}: stock {g('t_stock')}, dmfast {g('t_fast')}, .dmb {g('h_stock')} / {g('h_fast')}")
     log(f"world load: stock {g('l_stock')}, dmfast {g('l_fast')}; output for 10 s after loading: {g('w_out')}")
-    log(f"verify mode: {g('verify')}; bug fixes: {g('fixes', 'none')}; DM test suite: {g('suite')}; auxtools: {g('auxtools')}")
+    log(f"verify mode: {g('verify')}; bug fixes: {g('fixes', 'none')}; DM test suite: {g('suite')}; "
+        f"naptime: {g('naptime')}; auxtools: {g('auxtools')}")
     log(f"compiler groups: {count(S.get('compiler'))}; runtime groups: {count(S.get('runtime'))}; disabled: {disabled}")
     log(groups.strip())
     row([real, OS, result, g("t_stock"), g("t_fast"), count(S.get("compiler")), count(S.get("runtime")), disabled,
-         g("l_stock"), g("l_fast"), g("verify"), g("w_out"), g("fixes", "none"), g("suite"), g("auxtools")])
+         g("l_stock"), g("l_fast"), g("verify"), g("w_out"), g("fixes", "none"), g("suite"), g("auxtools"),
+         g("naptime")])
     return S["fail"]
 
 
 PHASES = {"setup": setup, "project": project, "verify": verify, "load": load, "world": world_output,
-          "fixes": fixes, "suite": suite, "auxtools": auxtools, "report": report}
+          "fixes": fixes, "suite": suite, "naptime": naptime_suite, "auxtools": auxtools, "report": report}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

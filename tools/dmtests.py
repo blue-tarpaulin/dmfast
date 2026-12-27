@@ -3,6 +3,8 @@
 
 usage: dmtests.py [-s <stock bin dir>] [-f <fixes>] [-j <jobs>] [-c <cache dir>] <dmfast bin dir> [filter]
 
+With -f, a verdict may differ as tests/intentional.txt lists.
+
 Verdicts: pass, compile, runtime, crash, expected-*, skip. Fails on a verdict difference, a .dmb difference with
 -f none (default), or a stock crash dmfast hides whose cause isn't known. -c caches stock's verdicts per test.
 Stock defaults to the stock programs in backup/ beside dmfast.
@@ -155,9 +157,17 @@ def check(fast, stock=None, fixes="none", jobs=None, cache=None, filter=""):
         for n in range(jobs):
             a.slots.put(Path(tmp) / str(n))
         rows = sorted(pool.map(lambda test: one(test, a), tests), key=lambda r: r[0])
+        diffs = [r for r in rows if r[1].verdict != r[2].verdict and r[1].verdict != "crash"]
+        # A listed difference passes if it goes away with its fix left out.
+        listed, intentional = byond.intentional("dm-test-suite") if fixes != "none" else {}, []
+        for r in [r for r in diffs if r[0] in listed]:
+            without = argparse.Namespace(**{**vars(a), "fixes": byond.without(fixes, listed[r[0]])})
+            _, s, f = one(SUITE / r[0], without)
+            if s.verdict == f.verdict:
+                intentional.append(r[0])
+                diffs.remove(r)
 
     total = sum(1 for _, s, _ in rows if s.verdict != "skip")
-    diffs = [r for r in rows if r[1].verdict != r[2].verdict and r[1].verdict != "crash"]
     # Stock crashes, dmfast doesn't: a BYOND memory bug that dmfast's allocator doesn't trip on, which can corrupt
     # memory silently instead. A known bug BYOND has since fixed is a warning; an unknown one fails the run.
     db = ("Open()/Close() free /database's query array but keep using it: use-after-free write and double free, "
@@ -180,6 +190,8 @@ def check(fast, stock=None, fixes="none", jobs=None, cache=None, filter=""):
             print(f"== {rel}")
             for label, x in (("stock", s), ("dmfast", f)):
                 print("\n".join(f"--- {label} compiler:\n{x.compiler}\n--- world:\n{x.world}".splitlines()[:40]))
+    if intentional:
+        print("dmtests: intentional differences (tests/intentional.txt):\n" + indent(intentional))
     known = [m for m in masked if m[2]]
     if known:
         print("::warning::dmtests: stock BYOND crashes, dmfast does not (a known BYOND bug, fixed in later builds):")
@@ -195,8 +207,8 @@ def check(fast, stock=None, fixes="none", jobs=None, cache=None, filter=""):
         print("stock BYOND fails:\n" + indent(sfail))
     if ffail:
         print(f"dmfast (DMFAST_FIXES={fixes}) fails:\n" + indent(ffail))
-    summary = (f"{total} tests, {len(diffs)} verdict differences, {len(masked)} stock crashes dmfast hides "
-               f"({len(unknown)} unknown), {len(dmbdiff)} .dmb differences; "
+    summary = (f"{total} tests, {len(diffs)} verdict differences, {len(intentional)} intentional, "
+               f"{len(masked)} stock crashes dmfast hides ({len(unknown)} unknown), {len(dmbdiff)} .dmb differences; "
                f"stock fails {len(sfail)}, dmfast fails {len(ffail)}")
     print(f"dmtests: {summary}", flush=True)
     return bool(diffs) or bool(unknown) or (fixes == "none" and bool(dmbdiff)), summary

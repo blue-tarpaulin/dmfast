@@ -1,4 +1,4 @@
-"""Running a BYOND build's programs; shared by compat.py, fixtest.py and dmtests.py."""
+"""Running a BYOND build's programs; shared by compat.py, fixtest.py, dmtests.py and naptime.py."""
 import hashlib, os, platform, shutil, subprocess
 from pathlib import Path
 
@@ -99,6 +99,21 @@ def bins(fast, stock=None):
         stock = Path(stock).resolve()
         return fast / DM, fast / DD, stock / DM, stock / DD
     return fast / DM, fast / DD, fast / BACKUP / DM, fast / BACKUP / DD
+
+
+def intentional(suite):
+    """{test: [fix keys]} of tests/intentional.txt's lines for that suite."""
+    listed = {}
+    for line in (ROOT / "tests" / "intentional.txt").read_text("utf-8").splitlines():
+        if line.startswith(suite + " "):
+            _, test, key, _ = line.split(None, 3)
+            listed.setdefault(test, []).append(key)
+    return listed
+
+
+def without(fixes, keys):
+    """The DMFAST_FIXES value `fixes` with `keys` left out."""
+    return ",".join([fixes, *("-" + k for k in keys)])
 
 
 def bash():

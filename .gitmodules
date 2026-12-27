@@ -5,3 +5,6 @@
 [submodule "tests/dm-test-suite"]
 	path = tests/dm-test-suite
 	url = https://github.com/spacestation13/dm-test-suite.git
+[submodule "tests/naptime"]
+	path = tests/naptime
+	url = https://github.com/auxtools/naptime.git

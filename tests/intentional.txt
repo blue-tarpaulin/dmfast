@@ -1,0 +1,11 @@
+# Where a bug fix makes dmfast differ from stock in a way a test suite calls wrong, on purpose.
+# Any other difference fails tools/naptime.py and tools/dmtests.py.
+#
+# <suite> <test> <fix> <why>
+#   suite  naptime or dm-test-suite
+#   test   a naptime case, or a dm-test-suite file; "compile" (naptime only) when the fix rejects the suite's source
+#   fix    the key in BUGFIXES.md. A listed difference only passes if it goes away with this fix left out.
+
+dm-test-suite  Tests/Builtins/splicetext_runtime.dm  textrange  splicetext() swaps reversed positions, as documented; the test wants a runtime
+naptime        compile                               procargs   (/var/x) is an error; compiler/vars/param_leading_slash_var compiles it
+naptime        text/encoding/url_newline             urlcrlf    url_encode("\n") is %0a, as the bug report asks, not %0d%0a
