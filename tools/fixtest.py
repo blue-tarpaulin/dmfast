@@ -26,7 +26,7 @@ NOISE = re.compile(r"^(dmfast|Webclient users can visit|http://www\.byond\.com/p
                    r"|^((Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} [ 0-9]{2} [0-9:]{8} [0-9]{4})?\s*$")
 
 
-def world(dm, dd, fixes, tests, key, work):
+def world(dm, dd, fixes, tests, key, work, flags=()):
     """(output as described above, dmfast's lines) of tests/<key>.dme built and run in a fresh dir."""
     t = work / "t"
     shutil.rmtree(t, ignore_errors=True)
@@ -45,7 +45,7 @@ def world(dm, dd, fixes, tests, key, work):
     dd_out = log = ""
     if (t / f"{key}.dmb").exists():
         # -ip 127.0.0.1: loopback only, so Windows doesn't ask for a firewall rule for every fresh copy.
-        rc, dd_out = byond.run([dd, f"{key}.dmb", "-trusted", "-invisible", "-logself", "-ip", "127.0.0.1"], t, env, 60)
+        rc, dd_out = byond.run([dd, f"{key}.dmb", "-trusted", "-invisible", "-logself", "-ip", "127.0.0.1", *flags], t, env, 60)
         log_file = t / f"{key}.log"
         log = log_file.read_text("utf-8", "replace").replace("\r", "") if log_file.exists() else ""
         lines = log.splitlines()
@@ -79,11 +79,11 @@ def compiles(dm, t, key):
     return (t / f"{key}.dmb").exists()
 
 
-def growth(dd, fixes, work, key, n):
+def growth(dd, fixes, work, key, n, flags):
     """MB the world tests/<key>.dme that world() last built in work/t peaks higher at 2n iterations than at n, or None if
     a run failed."""
     env = byond.env(dd.parent, DMFAST_FIXES=fixes)
-    peaks = [byond.peak([dd, f"{key}.dmb", "-trusted", "-invisible", "-ip", "127.0.0.1", "-params", f"n={i}"],
+    peaks = [byond.peak([dd, f"{key}.dmb", "-trusted", "-invisible", "-ip", "127.0.0.1", "-params", f"n={i}", *flags],
                         work / "t", env, 300) for i in (n, 2 * n)]
     return None if any(rc for rc, _ in peaks) else peaks[1][1] - peaks[0][1]
 
@@ -117,6 +117,7 @@ def check(fast, stock=None, keys=()):
         probe.mkdir()
         (probe / "probe.dme").write_text('/world/New()\n\tworld.log << "probe"\n\tshutdown()\n')
         silent = not world(sdm, sdd, "", probe, "probe", work)[0]
+        offline = byond.offline(fdm, fdd, work / "offline")
 
         for key in keys:
             if not (TESTS / f"{key}.dme").exists():
@@ -124,7 +125,7 @@ def check(fast, stock=None, keys=()):
                 result(key, "fail", "FAIL")
                 continue
             kw = wide if key == "inodes" else work
-            fixed, stats = world(fdm, fdd, key, TESTS, key, kw)
+            fixed, stats = world(fdm, fdd, key, TESTS, key, kw, offline)
             if not any(l.startswith(f"dmfast: fix {key}: ") for l in stats):
                 if "dm: no .dmb\n" in fixed:  # a DreamDaemon fix can't have installed if the world never ran
                     if not compiles(sdm, kw / "t", key):
@@ -139,7 +140,7 @@ def check(fast, stock=None, keys=()):
                 result(key, "na", "n/a")
                 continue
             stock_out = world(sdm, sdd, "", TESTS, key, kw)[0]
-            all_out = world(fdm, fdd, "breaking", TESTS, key, kw)[0]
+            all_out = world(fdm, fdd, "breaking", TESTS, key, kw, offline)[0]
             exp_file = TESTS / f"{key}.expected"
             if not exp_file.exists():
                 print(f"::error::fix {key}: no tests/fixes/{key}.expected. Stock gave:\n{stock_out}With the fix:\n{fixed}", end="")
@@ -155,11 +156,14 @@ def check(fast, stock=None, keys=()):
                 if got != expected:
                     print(f"::error::fix {key}: wrong output with DMFAST_FIXES={fx}:\n{diff(expected, got, 'expected', 'got')}")
                     bad = True
+            if bad:
+                # A fix that installed only in part lists what it left out, and why.
+                print("\n".join(l for l in stats if l.startswith(f"dmfast: fix {key}: ")))
             leak = TESTS / f"{key}.leak"
             leaks = None  # the memory runs' growth in MB without the fix and with it, for a leak fix
             if not bad and leak.exists():
                 n = int(leak.read_text("utf-8"))
-                leaks = tuple(growth(fdd, fx, kw, key, n) for fx in ("", key))
+                leaks = tuple(growth(fdd, fx, kw, key, n, offline) for fx in ("", key))
                 if None in leaks:
                     print(f"::error::fix {key}: a memory run failed")
                     bad = True
@@ -187,7 +191,7 @@ def check(fast, stock=None, keys=()):
             stock_out = world(sdm, sdd, "", keep_dir, name, work)[0]
             bad = False
             for tier in ("safe", "extended"):
-                got = world(fdm, fdd, tier, keep_dir, name, work)[0]
+                got = world(fdm, fdd, tier, keep_dir, name, work, offline)[0]
                 if got != stock_out:
                     print(f"::error::keep {name}: output differs from stock with DMFAST_FIXES={tier}:\n{diff(stock_out, got, 'stock', tier)}")
                     bad = True

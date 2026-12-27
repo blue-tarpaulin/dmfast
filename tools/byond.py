@@ -101,6 +101,18 @@ def bins(fast, stock=None):
     return fast / DM, fast / DD, fast / BACKUP / DM, fast / BACKUP / DD
 
 
+def offline(dm, dd, work):
+    """("-offline",) for dmfast's DreamDaemon, so a world exits without BYOND's second of waiting for the hub. () on a
+    build where a world doesn't exit cleanly with it: BYOND 515.1647 and 516.1648 segfault on exit when they can't
+    reach the hub, with or without dmfast. Stock refuses the option (and exits 0 without running the world)."""
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "probe.dme").write_text("/world/New()\n\tshutdown()\n")
+    run([dm, "probe.dme"], work, env(dm.parent), 120)
+    flags = ("-offline",)
+    rc, out = run([dd, "probe.dmb", "-trusted", "-invisible", "-ip", "127.0.0.1", *flags], work, env(dd.parent), 60)
+    return () if rc or "invalid option" in out else flags
+
+
 def intentional(suite):
     """{test: [fix keys]} of tests/intentional.txt's lines for that suite."""
     listed = {}

@@ -7,6 +7,8 @@
 #   - stock (no libdmfast.so) refuses the unknown option;
 #   - with dmfast, the world starts, a world.Export() to itself answers, and strace sees no connection to the hub's
 #     port (20002, or 6001 when invisible);
+#   - with dmfast, a world that shuts down at once exits cleanly in under half a second (stock waits a second for
+#     the hub; BYOND 515.1647 and 516.1648 segfault here, as stock does with no network);
 #   - without -offline, dmfast connects to the hub as stock does (the check above can see one).
 # Prints "offline: pass" (exit 0) or "offline: FAIL" (exit 1).
 set -u
@@ -41,6 +43,14 @@ check "stock refuses -offline" "$([[ $out == *"invalid option '-offline'"* ]] &&
 run -offline
 check "dmfast -offline: world runs, Export answers" "$([[ $out == *"export: pong"* ]] && echo 1)"
 check "dmfast -offline: no hub connection ($hub)" "$([ "$hub" = 0 ] && echo 1)"
+printf '/world/New()\n\tshutdown()\n' > q.dme
+LD_LIBRARY_PATH=$bin "$bin/DreamMaker" q.dme >/dev/null 2>&1
+start=$(date +%s%N)
+LD_LIBRARY_PATH=$bin LD_PRELOAD=$bin/libdmfast.so timeout 20 "$bin/DreamDaemon" q.dmb 54831 -ip 127.0.0.1 -offline \
+  >/dev/null 2>&1
+rc=$?
+ms=$(( ($(date +%s%N) - start) / 1000000 ))
+check "dmfast -offline: exits without waiting ($ms ms)" "$([ "$rc" = 0 ] && [ "$ms" -lt 500 ] && echo 1)"
 run
 check "dmfast without -offline: hub connection ($hub)" "$([ "$hub" -gt 0 ] && echo 1)"
 if [ $fail = 0 ]; then echo "offline: pass"; else echo "offline: FAIL"; exit 1; fi

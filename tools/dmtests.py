@@ -84,7 +84,7 @@ def build(dm, fixes, test, t):
     return env, out, byond.sha16(t / "t.dmb") if ok else "-"
 
 
-def side(dm, dd, fixes, test, tag, t):
+def side(dm, dd, fixes, test, tag, t, flags=()):
     """Compiles and runs one test in t (as the suite's own runner does) and judges it."""
     env, out, h = build(dm, fixes, test, t)
     compiler = "\n".join(l for l in out.splitlines() if re.search(r"(error|warning):", l))
@@ -92,11 +92,14 @@ def side(dm, dd, fixes, test, tag, t):
         return Side("pass" if tag == "COMPILE ERROR" else "compile", compiler=compiler)
     if tag == "COMPILE ERROR":
         return Side("expected-compile", h, compiler)
-    rc, _ = byond.run([dd, "t.dmb", "-once", "-close", "-trusted", "-invisible", "-log", "errors.log", "-ip", "127.0.0.1"], t, env, 60)
-    if rc:
-        return Side("crash", h, compiler)
+    rc, said = byond.run([dd, "t.dmb", "-once", "-close", "-trusted", "-invisible", "-log", "errors.log", "-ip",
+                          "127.0.0.1", *flags], t, env, 60)
     log = t / "errors.log"
-    printed = byond.world_lines(log.read_text("utf-8", "replace")) if log.exists() else []
+    text = log.read_text("utf-8", "replace") if log.exists() else ""
+    # A refused flag ends DreamDaemon with exit 0 and no world: not a pass.
+    if rc or "invalid option" in said + text:
+        return Side("crash", h, compiler, said + text if flags else "")
+    printed = byond.world_lines(text)
     if printed:
         v = "pass" if tag == "RUNTIME ERROR" else "runtime"
     else:
@@ -121,7 +124,7 @@ def one(test, a):
                 s = side(a.sdm, a.sdd, "none", test, tag, t)
                 if cached:
                     cached.write_text(f"{s}\n")
-            f = side(a.fdm, a.fdd, a.fixes, test, tag, t)
+            f = side(a.fdm, a.fdd, a.fixes, test, tag, t, a.flags)
         if s.dmb != f.dmb and "-" not in (s.dmb, f.dmb):
             # A cached stock hash is from another directory: build stock here again (no run). A stock build that
             # differs from its own rebuild here makes both "~".
@@ -153,6 +156,7 @@ def check(fast, stock=None, fixes="none", jobs=None, cache=None, filter=""):
     jobs = jobs or JOBS
     snapshot()
     with tempfile.TemporaryDirectory(prefix="dmtests-") as tmp, ThreadPoolExecutor(jobs) as pool:
+        a.flags = byond.offline(a.fdm, a.fdd, Path(tmp) / "offline")
         a.slots = queue.SimpleQueue()  # a copy of the suite per worker, reused
         for n in range(jobs):
             a.slots.put(Path(tmp) / str(n))

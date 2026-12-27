@@ -2,6 +2,10 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
+## Unreleased
+
+- **`-offline` (DreamDaemon):** shutting down no longer waits a second or more for a message to the hub that is never sent.
+
 ## 8.3.0
 
 - **New fix:** `newslash` (extended): `new /obj/item/[name]` is a compile error instead of making an `/obj/item` and indexing it at runtime.

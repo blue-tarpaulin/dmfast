@@ -1,4 +1,4 @@
-//! `offline`, Windows: `SocketLib::GetSocketAddress` hooked at its entry.
+//! `offline`, Windows: `SocketLib::GetSocketAddress` hooked at its entry, and shutdown's signatures.
 
 use std::ffi::{c_char, c_void};
 
@@ -33,6 +33,13 @@ unsafe extern "thiscall" fn lookup(
     }
     -1
 }
+
+/// In shutdown's retry timer: call unsent ; test al,al ; jne ; call all_clear ; test al,al ; jne ; mov eax,[tries] ;
+/// inc eax ; mov [tries],eax ; cmp eax,20 ; jg
+pub(super) const RETRY: &str =
+    "E8 ?? ?? ?? ?? 84 C0 75 ?? E8 ?? ?? ?? ?? 84 C0 75 ?? A1 ?? ?? ?? ?? 40 A3 ?? ?? ?? ?? 83 F8 14 7F";
+/// The unsent hub message check: mov ecx,<hub connection> ; jmp
+pub(super) const UNSENT: &str = "B9 ?? ?? ?? ?? E9";
 
 pub(super) fn install(cx: &Ctx) -> Result<String> {
     let core = cx.core();
