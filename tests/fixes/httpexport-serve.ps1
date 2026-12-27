@@ -1,9 +1,12 @@
-# Serves a file over HTTP on 127.0.0.1 for the httpexport test, until 60 s pass without a request. Creates
-# <file>.ready once it listens.
-param([string]$path, [int]$port)
+# Serves a file over HTTP on 127.0.0.1 for the httpexport test, until 60 s pass without a request. Listens on a port
+# Windows picks (a fixed one can be reserved or taken), writes it to <port file>, then creates <file>.ready.
+param([string]$path, [string]$portFile)
+# A failure to listen ends the script; carrying on, it would report ready and loop on errors forever.
+$ErrorActionPreference = 'Stop'
 $size = (Get-Item $path).Length
-$listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port)
+$listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
 $listener.Start()
+[IO.File]::WriteAllText($portFile, "$($listener.LocalEndpoint.Port)")
 New-Item -ItemType File "$path.ready" -Force | Out-Null
 $buf = New-Object byte[] 65536
 $idle = (Get-Date).AddSeconds(60)
