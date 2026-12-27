@@ -98,7 +98,8 @@ def side(dm, dd, fixes, test, tag, t, flags=()):
     text = log.read_text("utf-8", "replace") if log.exists() else ""
     # A refused flag ends DreamDaemon with exit 0 and no world: not a pass.
     if rc or "invalid option" in said + text:
-        return Side("crash", h, compiler, said + text if flags else "")
+        how = "timed out" if rc == byond.TIMEOUT else f"exit {rc}"  # 128 + signal for a crash
+        return Side("crash", h, compiler, f"{how}\n{said + text}" if flags else how)
     printed = byond.world_lines(text)
     if printed:
         v = "pass" if tag == "RUNTIME ERROR" else "runtime"

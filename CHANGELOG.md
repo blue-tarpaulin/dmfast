@@ -4,6 +4,7 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 
 ## Unreleased
 
+- **`-offline` (DreamDaemon):** no longer fetches the hub's port list from byond.com at startup, which the flag had missed.
 - **`-offline` (DreamDaemon):** shutting down no longer waits a second or more for a message to the hub that is never sent.
 - **`outputleak` (safe, Linux):** a runtime error during `..()`'s output in an `operator<<` overload no longer crashes DreamDaemon.
 

@@ -1,8 +1,8 @@
-//! `offline`, Windows: `SocketLib::GetSocketAddress` hooked at its entry, and shutdown's signatures.
+//! `offline`, Windows: `SocketLib::GetSocketAddress` hooked at its entry, and the port list and shutdown signatures.
 
 use std::ffi::{c_char, c_void};
 
-use super::{Found, hub};
+use super::{Found, HUB, PORT, hub, instead_of_fetch};
 use crate::base::Result;
 use crate::base::code::Foreign;
 use crate::base::feature::Ctx;
@@ -32,6 +32,31 @@ unsafe extern "thiscall" fn lookup(
         found(std::ptr::null_mut(), data);
     }
     -1
+}
+
+/// The hub port list fetch, `thiscall (server, force)`: its frame and security cookie ; mov edi,ecx ;
+/// cmp byte [force],0 ; je ; mov byte [edi+wanted],1 ; cmp byte [edi+fetching],0
+pub(super) const PORTS: &str = "55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 83 EC ?? 56 57 A1 ?? ?? ?? ?? 33 C5 \
+                                50 8D 45 F4 64 A3 00 00 00 00 8B F9 80 7D 08 00 74 07 C6 87 ?? ?? 00 00 01 80 BF ?? \
+                                ?? 00 00 00";
+
+/// `thiscall (server, host, port, params)`.
+type Connect = unsafe extern "thiscall" fn(*mut c_void, *const c_char, *const c_char, *const c_char);
+
+pub(super) static CONNECT: Foreign<Connect> = Foreign::new();
+
+/// The hub connection's start: its frame ; mov esi,ecx ; mov eax,[server+socket] ; cmp eax,-1 ; je ; closes it ;
+/// mov eax,[server+lookup] ; cmp eax,-1 ; je
+pub(super) const CONNECT_SIG: &str = "55 8B EC 53 56 8B F1 57 8B 46 08 83 F8 FF 74 ?? 50 B9 ?? ?? ?? ?? E8 ?? ?? ?? \
+                                      ?? C7 46 08 FF FF FF FF 8B 86 ?? ?? 00 00 83 F8 FF 74";
+
+/// In the port list fetch's place.
+///
+/// # Safety
+/// As the fetch: `server` is BYOND's hub connection.
+pub(super) unsafe extern "thiscall" fn connect_instead(server: *mut c_void, wanted: u8) {
+    // SAFETY: the fetch's hub connection (caller), and C strings.
+    instead_of_fetch(wanted, || unsafe { CONNECT.get()(server, HUB.as_ptr(), PORT.as_ptr(), std::ptr::null()) });
 }
 
 /// In shutdown's retry timer: call unsent ; test al,al ; jne ; call all_clear ; test al,al ; jne ; mov eax,[tries] ;
