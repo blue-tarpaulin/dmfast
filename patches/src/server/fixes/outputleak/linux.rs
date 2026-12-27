@@ -1,16 +1,18 @@
-//! `outputleak`, Linux: `..()`'s output, input exits, and "bad input src" error go through stubs that release the args,
-//! which are in the handler's own arguments.
+//! `outputleak`, Linux: on `..()`'s output and input exits, and before its "bad input src" error, stubs release the
+//! args, which are in the handler's own arguments. The output call stays in BYOND's code: a runtime error raised inside
+//! it unwinds, which a stub has no information for.
 
 use crate::base::code::{Cond, Stub};
 use crate::base::image::Image;
 use crate::base::{Result, ensure};
 
 /// `..()`'s output through 516.1688: mov ebp,[esp+count] ; test ebp,ebp ; je done ; cmp dword [esp+count],2 ;
-/// jbe fewer ; mov eax,[esp+args] ; ... ; call output ; add esp,20h ; mov byte [edi],0 ; mov dword [edi+4],0 ; jmp
+/// jbe fewer ; mov eax,[esp+args] ; ... ; call output ; add esp,20h ; done: mov byte [edi],0 ; mov dword [edi+4],0 ;
+/// jmp
 const OUTPUT: &str = "8B AC 24 ?? ?? ?? ?? 85 ED 74 ?? 83 BC 24 ?? ?? ?? ?? 02 76 ?? 8B 84 24 ?? ?? ?? ?? 8D 48 10 83 C0 08 \
                       83 EC 0C 8B 50 04 8B 00 6A 01 8B B4 24 ?? ?? ?? ?? FF 76 04 FF 36 FF 71 04 FF 31 E8 ?? ?? ?? ?? 83 \
                       C4 20 C6 07 00 C7 47 04 00 00 00 00 E9";
-const OUTPUT_CALL: usize = 61;
+const OUTPUT_JMP: usize = 79;
 /// `..()`'s input: mov ebx,[esp+count] ; test ebx,ebx ; je ; cmp dword [esp+count],1 ; je own ; mov eax,[esp+args]
 const INPUT: &str = "8B 9C 24 ?? ?? ?? ?? 85 DB 0F 84 ?? ?? ?? ?? 83 BC 24 ?? ?? ?? ?? 01 0F 84 ?? ?? ?? ?? 8B 84 24 ?? ?? ?? \
                      ??";
@@ -58,13 +60,13 @@ pub(super) fn install(core: &Image, rel: usize) -> Result<Vec<usize>> {
         core.u32_at(output + 3)? == count && core.u32_at(output + 24)? == args,
         "..() output: other args than input's"
     );
-    let site = output + OUTPUT_CALL;
+    // The `jmp` out, after the output or (no args) without one, goes by way of the release.
+    let out = output + OUTPUT_JMP + 1;
     let mut stub = Stub::new();
-    stub.call(core.call_target(site)?).bytes(&[0x83, 0xC4, 0x20]); // add esp,20h
-    release(&mut stub, rel, count, args).jmp(site + 8);
+    release(&mut stub, rel, count, args).jmp(core.rel32(out)?);
     let stub = stub.exec()?;
-    core.untouched(&[(site, 8)])?;
-    core.jump(site, 8, stub)?;
+    core.untouched(&[(out - 1, 5)])?;
+    core.retarget(out, stub)?;
     let exits = core.find_in(input.saturating_sub(READ_EXITS_SPAN), 2 * READ_EXITS_SPAN, READ_EXIT)?;
     ensure!(exits.len() == 2, "..() input: expected a client and a savefile exit, found {}", exits.len());
     for &exit in exits.iter() {

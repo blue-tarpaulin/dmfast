@@ -9,3 +9,6 @@
 dm-test-suite  Tests/Builtins/splicetext_runtime.dm  textrange  splicetext() swaps reversed positions, as documented; the test wants a runtime
 naptime        compile                               procargs   (/var/x) is an error; compiler/vars/param_leading_slash_var compiles it
 naptime        text/encoding/url_newline             urlcrlf    url_encode("\n") is %0a, as the bug report asks, not %0d%0a
+naptime        text/utf8/split                       jsonutf    json_encode() writes UTF-8; the expected failure messages have \uXXXX (C locales)
+naptime        math/random/generator_edges           overloadcatch  the overload's error reaches the try, so only part of stock's expected failure is left
+naptime        operators/io/infix_error_release      overloadcatch  as above; the reference leak stays, as on stock

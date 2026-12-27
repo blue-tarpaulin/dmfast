@@ -39,6 +39,18 @@ def side(dm, dd, fixes, t):
     return h, {case: result for result, case in RESULT.findall(out)} if done else None, out
 
 
+def details(out, case):
+    """The failure messages under the case's result line."""
+    lines = out.splitlines()
+    start = next((n for n, l in enumerate(lines) if l.split()[1:2] == [case]), len(lines))
+    found = []
+    for line in lines[start + 1:start + 8]:
+        if not line.startswith("  "):
+            break
+        found.append(line.strip())
+    return found
+
+
 def differences(stock, fast, fixed):
     return {case: (stock.get(case), fast.get(case)) for case in sorted(stock.keys() | fast.keys())
             if stock.get(case) != fast.get(case) and (stock.get(case), fast.get(case)) not in fixed}
@@ -46,6 +58,7 @@ def differences(stock, fast, fixed):
 
 def check(fast, stock=None, levels=LEVELS):
     """Prints the report and the "naptime: " line. Returns (failed, summary)."""
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # cases print any text; Windows pipes default to cp1252
     if not (SUITE / "naptime.dme").is_file():
         print("tests/naptime is empty: git submodule update --init")
         return True, "no suite"
@@ -54,9 +67,9 @@ def check(fast, stock=None, levels=LEVELS):
     failed, counts = False, []
     with tempfile.TemporaryDirectory(prefix="naptime-") as tmp:
         t = Path(tmp) / "suite"
-        stock_dmb, base, out = side(sdm, sdd, "none", t)
+        stock_dmb, base, stock_out = side(sdm, sdd, "none", t)
         if base is None:
-            print(out[-3000:])
+            print(stock_out[-3000:])
             print("::warning::naptime: stock BYOND doesn't finish it, so there is nothing to compare")
             return False, "n/a"
         for level in levels:
@@ -89,12 +102,9 @@ def check(fast, stock=None, levels=LEVELS):
                 print(f"::error::naptime: differs from stock with DMFAST_FIXES={fixes} (case, stock, dmfast):")
                 for case, (s, f) in diffs.items():
                     print(f"  {case}\t{s}\t{f}")
-                    lines = out.splitlines()
-                    start = next((n for n, l in enumerate(lines) if l.split()[1:2] == [case]), len(lines))
-                    for detail in lines[start + 1:start + 6]:
-                        if not detail.startswith("  "):
-                            break
-                        print("  " + detail)
+                    for side_name, text in (("stock", stock_out), ("dmfast", out)):
+                        for message in details(text, case):
+                            print(f"    {side_name}: {message}")
             passes = sum(base.get(c) != got[c] and (base.get(c), got[c]) in FIXED for c in got)
             print(f"naptime {level}: {len(base)} cases, {passes} now pass, {len(intentional)} intentional, "
                   f"{len(diffs)} differences")

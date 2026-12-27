@@ -10,6 +10,9 @@
 
 /sound/payload/var/list/data
 
+/mob/breaker/proc/operator<<(value, target)
+	return ..(world, value)
+
 /proc/leak(n)
 	var/mob/listener/m = new
 	var/datum/reader/r = new
@@ -36,6 +39,13 @@
 	world.log << "list: references [refcount(L)]"
 	m << "text"
 	world.log << "text: ok"
+	// A runtime error raised inside the output itself still unwinds to a handler.
+	var/mob/breaker/broken = new
+	var/list/sink = list(world.log)
+	try
+		broken << sink
+	catch
+	world.log << "error inside output: survived"
 	var/datum/reader/r = new
 	var/datum/a = new
 	var/datum/b = new
