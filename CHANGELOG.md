@@ -2,7 +2,7 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
-## Unreleased
+## 8.4.1
 
 - **`internidx` (Windows compiler):** applies again; it was always turned off by a false conflict with `rebuild`.
 
