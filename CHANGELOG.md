@@ -2,7 +2,7 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
-## Unreleased
+## 8.4.0
 
 - **`-offline` (DreamDaemon):** no longer fetches the hub's port list from byond.com at startup, which the flag had missed.
 - **`-offline` (DreamDaemon):** shutting down no longer waits a second or more for a message to the hub that is never sent.
