@@ -78,6 +78,8 @@ pub struct Patch {
     /// Its folder (`patches-private/client/<key>/`), which a fix selection names it by; several patches may share one.
     pub key: String,
     pub tier: Tier,
+    /// First build with BYOND's own fix (`version * 10000 + build`); it isn't applied from there on.
+    pub fixed_in: Option<u32>,
     pub name: String,
     /// What it fixes, for the audit's report.
     pub about: String,
@@ -109,6 +111,11 @@ pub struct Patch {
 }
 
 impl Patch {
+    /// Whether BYOND `build` has its own fix.
+    pub fn fixed_by(&self, build: u32) -> bool {
+        self.fixed_in.is_some_and(|fixed| build >= fixed)
+    }
+
     /// Whether a fix selection (tiers, keys, `-key` to leave one out; empty: none) turns it on.
     pub fn wanted(&self, entries: &[String]) -> bool {
         !left_out(entries, &self.key) && (has(entries, &self.key) || by_tier(entries, self.tier))
@@ -124,6 +131,7 @@ mod tests {
         let p = |key: &str, tier| Patch {
             key: key.into(),
             tier,
+            fixed_in: None,
             name: key.into(),
             about: String::new(),
             module: Module::Core,

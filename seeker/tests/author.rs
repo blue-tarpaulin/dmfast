@@ -70,6 +70,7 @@ fn counter_fixture() {
         Patch {
             key: "counter".to_string(),
             tier: Tier::Safe,
+            fixed_in: None,
             name: "counter".to_string(),
             about: "Counts DMString::DMString() calls in its data (test only).".to_string(),
             module: Module::Core,

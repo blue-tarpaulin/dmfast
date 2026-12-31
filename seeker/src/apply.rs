@@ -135,7 +135,7 @@ fn resolve(stock: &Pe, place: &Place) -> Result<u32, String> {
                 [] => {
                     // What each candidate hashes to, for whoever writes the fingerprint.
                     let seen: Vec<_> = found.iter().map(|(at, h)| format!("+{at:#x}: {:#x}", h.unwrap_or(0))).collect();
-                    Err(format!("no {len}-byte function after {prefix:?} hashes to {hash:#x} ({})", seen.join(", ")))
+                    Err(format!("no {len}-byte function hashes to {hash:#x} ({})", seen.join(", ")))
                 }
                 ref many => Err(format!("{} functions match fingerprint {hash:#x}", many.len())),
             }
@@ -527,6 +527,7 @@ mod tests {
         Patch {
             key: "p".into(),
             tier: crate::patch::Tier::Safe,
+            fixed_in: None,
             name: "p".into(),
             about: "a test patch".into(),
             module: Module::Core,
@@ -632,7 +633,7 @@ mod tests {
         p.exe = vec!["A1 ?? ?? ?? ?? C3".into()];
         applied(p.clone());
         p.exe.push("DE AD BE EF".into());
-        skipped(p, "dreamseeker.exe: pattern \"DE AD BE EF\" not found");
+        skipped(p, "dreamseeker.exe: code not found");
     }
 
     #[test]
@@ -642,7 +643,7 @@ mod tests {
         p.needs = vec!["A1 ?? ?? ?? ?? C3".into()];
         applied(p.clone());
         p.needs.push("DE AD BE EF".into());
-        skipped(p, "pattern \"DE AD BE EF\" not found");
+        skipped(p, "code not found");
     }
 
     #[test]

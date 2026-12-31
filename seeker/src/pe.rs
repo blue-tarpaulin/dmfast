@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use iced_x86::{Decoder, DecoderOptions, Instruction, OpKind};
+use iced_x86::{Code, Decoder, DecoderOptions, Instruction, Mnemonic, OpKind};
 pub use object::pe::{
     IMAGE_DIRECTORY_ENTRY_BASERELOC as DIR_BASERELOC, IMAGE_DIRECTORY_ENTRY_IAT as DIR_IAT,
     IMAGE_DIRECTORY_ENTRY_IMPORT as DIR_IMPORT,
@@ -309,6 +309,17 @@ impl<'a> Pe<'a> {
         self.by_name.get(name).copied()
     }
 
+    /// byondcore.dll's BYOND build (`version * 10000 + build`): the two constants `Byond_GetVersion` stores.
+    pub fn byond_build(&self) -> Option<u32> {
+        let at = self.export("Byond_GetVersion")?;
+        let mut stored = Decoder::with_ip(32, self.bytes(at, 32)?, u64::from(at), DecoderOptions::NONE)
+            .into_iter()
+            .take_while(|ins| ins.mnemonic() != Mnemonic::Ret)
+            .filter(|ins| ins.code() == Code::Mov_rm32_imm32)
+            .map(|ins| ins.immediate32());
+        Some(stored.next()? * 10000 + stored.next()?)
+    }
+
     /// The names exported at `rva`.
     pub fn exports_at(&self, rva: u32) -> impl Iterator<Item = &str> {
         let from = self.exports.partition_point(|e| e.0 < rva);
@@ -357,8 +368,8 @@ impl<'a> Pe<'a> {
     pub fn find_pattern(&self, ida: &str) -> Result<u32, String> {
         match self.find_all(ida)?[..] {
             [one] => Ok(one),
-            [] => Err(format!("pattern {ida:?} not found")),
-            ref hits => Err(format!("pattern {ida:?} found {} times", hits.len())),
+            [] => Err("code not found".into()),
+            ref hits => Err(format!("code found {} times", hits.len())),
         }
     }
 

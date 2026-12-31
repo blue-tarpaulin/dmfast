@@ -5,6 +5,7 @@
 //! ```text
 //! patch <name> <dreamseeker.exe|byondcore.dll|byondwin.dll>
 //! tier <safe|extended|breaking>
+//! fixed_in <version>.<build>
 //! about <text>
 //! site export <decorated name>
 //! site pattern <offset> <IDA bytes...>
@@ -20,7 +21,8 @@
 //! ref <symbol> import <dll> <name>
 //! ```
 //! `about`, `tier`, `site`, `displace`, and `body` are required; `data` defaults to 0; numbers are decimal or `0x`
-//! hex. `site` may repeat: the same code at several sites (patches `<name>`, `<name>-2`, ...). A fingerprint names a
+//! hex. `fixed_in` names the first build with BYOND's own fix: the patch isn't applied from there on.
+//! `site` may repeat: the same code at several sites (patches `<name>`, `<name>-2`, ...). A fingerprint names a
 //! whole function without its bytes ([`Place::Fingerprint`]): the bytes are only how it starts, and an install that
 //! finds no match says what each function starting that way hashes to. `exe`, `needs`, and `file` may repeat: each
 //! `exe` pattern must match exactly once in dreamseeker.exe's code ([`Patch::exe`]), each `needs` pattern exactly once
@@ -100,6 +102,7 @@ struct Draft {
     name: String,
     module: Module,
     tier: Option<Tier>,
+    fixed_in: Option<u32>,
     about: Option<String>,
     sites: Vec<Place>,
     displace: Option<u32>,
@@ -114,7 +117,8 @@ struct Draft {
 impl Draft {
     /// The patch without its body and fixups (at its first site), and where they come from.
     fn finish(self, key: &str) -> Result<(Patch, Source), String> {
-        let Draft { line, name, module, tier, about, sites, displace, exe, needs, files, body, data, refs } = self;
+        let Draft { line, name, module, tier, fixed_in, about, sites, displace, exe, needs, files, body, data, refs } =
+            self;
         let missing = |what: &str| format!("line {line}: patch {name} has no `{what}`");
         let about = about.ok_or_else(|| missing("about"))?;
         let tier = tier.ok_or_else(|| missing("tier"))?;
@@ -124,6 +128,7 @@ impl Draft {
         let patch = Patch {
             key: key.to_string(),
             tier,
+            fixed_in,
             name,
             about,
             module,
@@ -174,6 +179,7 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
             name: name.to_string(),
             module,
             tier: None,
+            fixed_in: None,
             about: None,
             sites: Vec::new(),
             displace: None,
@@ -193,6 +199,10 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
         "tier" => {
             let tier = Tier::parse(rest).ok_or("expected `tier safe|extended|breaking`")?;
             set(&mut draft.tier, tier, word)
+        }
+        "fixed_in" => {
+            let (version, build) = rest.split_once('.').ok_or("expected `fixed_in <version>.<build>`")?;
+            set(&mut draft.fixed_in, number(version)? * 10000 + number(build)?, word)
         }
         "site" => {
             draft.sites.push(place(&args)?);
