@@ -71,6 +71,7 @@ fn counter_fixture() {
             key: "counter".to_string(),
             tier: Tier::Safe,
             fixed_in: Vec::new(),
+            since: None,
             name: "counter".to_string(),
             about: "Counts DMString::DMString() calls in its data (test only).".to_string(),
             module: Module::Core,
@@ -214,6 +215,8 @@ fn spec_errors() {
     assert!(error_at(obj, &fixed_twice, 10).contains("516"));
     let fixed = fixed_twice.replace("fixed_in 516.1692\n", "");
     assert_eq!(from_object(obj, &fixed, "counter").unwrap()[0].fixed_in, [516_1690, 517_1700]);
+    let since = format!("{PLAIN_SPEC}since 517.1688\n");
+    assert_eq!(from_object(obj, &since, "counter").unwrap()[0].since, Some(517_1688));
 }
 
 #[test]

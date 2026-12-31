@@ -171,12 +171,12 @@ pub fn plan_install(dir: &Path, client: &str) -> Result<Plan, Failure> {
     if !selection.is_empty() && patches.is_empty() {
         plan.lines.push("DreamSeeker: --client picks none of its patches (see --help client)".into());
     }
-    // Those BYOND has fixed itself are left out without a word.
+    // Those for a later build, or that BYOND has fixed itself, are left out without a word.
     let core = dir.join(Module::Core.file());
-    if patches.iter().any(|p| !p.fixed_in.is_empty()) && core.is_file() {
+    if patches.iter().any(|p| p.since.is_some() || !p.fixed_in.is_empty()) && core.is_file() {
         let core = read(&core)?;
         if let Some(build) = dmfast_seeker::pe::Pe::parse(&core).ok().and_then(|pe| pe.byond_build()) {
-            patches.retain(|p| !p.fixed_by(build));
+            patches.retain(|p| p.applies_to(build));
         }
     }
     let exe_path = dir.join(EXE);

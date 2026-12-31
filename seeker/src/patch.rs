@@ -81,6 +81,8 @@ pub struct Patch {
     /// The first build of each version with BYOND's own fix (`version * 10000 + build`), at most one per version: it
     /// isn't applied to that version from there on. A version not listed doesn't have the fix.
     pub fixed_in: Vec<u32>,
+    /// The first build it applies to (`version * 10000 + build`); none: any build before [`fixed_in`](Self::fixed_in).
+    pub since: Option<u32>,
     pub name: String,
     /// What it fixes, for the audit's report.
     pub about: String,
@@ -112,9 +114,10 @@ pub struct Patch {
 }
 
 impl Patch {
-    /// Whether BYOND `build` has its own fix.
-    pub fn fixed_by(&self, build: u32) -> bool {
-        self.fixed_in.iter().any(|&fixed| fixed / 10000 == build / 10000 && build >= fixed)
+    /// Whether it's for BYOND `build`: not before [`since`](Self::since), and without BYOND's own fix.
+    pub fn applies_to(&self, build: u32) -> bool {
+        self.since.is_none_or(|since| build >= since)
+            && !self.fixed_in.iter().any(|&fixed| fixed / 10000 == build / 10000 && build >= fixed)
     }
 
     /// Whether a fix selection (tiers, keys, `-key` to leave one out; empty: none) turns it on.
@@ -128,14 +131,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fixed_by_version() {
+    fn applies_to_builds() {
         let mut p = patch("echo", Tier::Safe);
-        assert!(!p.fixed_by(516_1690), "no fix listed");
+        assert!(p.applies_to(516_1690), "no fix listed");
         p.fixed_in = vec![516_1690];
-        assert!(!p.fixed_by(516_1689) && p.fixed_by(516_1690) && p.fixed_by(516_1693));
-        assert!(!p.fixed_by(517_1688), "a 516 fix isn't in a later version that doesn't list one");
+        assert!(p.applies_to(516_1689) && !p.applies_to(516_1690) && !p.applies_to(516_1693));
+        assert!(p.applies_to(517_1688), "a 516 fix isn't in a later version that doesn't list one");
         p.fixed_in.push(517_1700);
-        assert!(!p.fixed_by(517_1699) && p.fixed_by(517_1700) && p.fixed_by(516_1690));
+        assert!(p.applies_to(517_1699) && !p.applies_to(517_1700));
+        p.since = Some(517_1688);
+        assert!(!p.applies_to(516_1689) && !p.applies_to(517_1687) && p.applies_to(517_1688));
     }
 
     fn patch(key: &str, tier: Tier) -> Patch {
@@ -143,6 +148,7 @@ mod tests {
             key: key.into(),
             tier,
             fixed_in: Vec::new(),
+            since: None,
             name: key.into(),
             about: String::new(),
             module: Module::Core,

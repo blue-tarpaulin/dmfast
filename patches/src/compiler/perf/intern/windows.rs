@@ -6,7 +6,6 @@ use std::arch::naked_asm;
 use super::{COUNT, init_index, init_rebuild, lookup, record, root_offset, should_rebuild};
 use crate::base::code::{Addr, Cond, Stub, trampoline};
 use crate::base::feature::Ctx;
-use crate::base::image::Image;
 use crate::base::{Result, ensure};
 
 /// The intern: SEH prologue, then mov [ebp-10h],ecx ; mov esi,[ecx+root] ; lea eax,[ecx+root] ; mov ecx,[ebp+8] ;
@@ -72,15 +71,19 @@ unsafe extern "C" fn intern_stub() {
     )
 }
 
-/// The intern, and the offset of its table's tree root.
-fn intern(core: &Image) -> Result<(usize, usize)> {
-    let f = core.find_unique(INTERN, "identifier intern")?;
-    Ok((f, root_offset(core.u32_at(f + ROOT_READ)?, core.u32_at(f + ROOT_LEA)?)?))
+/// The intern, and the offset of its table's tree root. Shared, as `internidx` moves the entry both find it by.
+fn intern(cx: &Ctx) -> Result<(usize, usize)> {
+    cx.shared("identifier intern", |cx| {
+        let core = cx.core();
+        let f = core.find_unique(INTERN, "identifier intern")?;
+        Ok((f, root_offset(core.u32_at(f + ROOT_READ)?, core.u32_at(f + ROOT_LEA)?)?))
+    })
+    .copied()
 }
 
 pub(super) fn install_index(cx: &Ctx) -> Result<String> {
     let core = cx.core();
-    let (f, root) = intern(core)?;
+    let (f, root) = intern(cx)?;
     // Not `Image::hook`: the moved `push handler` is an absolute address with a relocation (copied as loaded).
     ORIGINAL.set(trampoline(core.bytes(f, ENTRY)?, f + ENTRY)?);
     init_index(root)?;
@@ -109,7 +112,7 @@ fn rebuild_stub(count: usize, skip: usize, rebuild: usize) -> Result<usize> {
 
 pub(super) fn install_rebuild(cx: &Ctx) -> Result<String> {
     let core = cx.core();
-    let count = intern(core)?.1 + COUNT;
+    let count = intern(cx)?.1 + COUNT;
     let sites = core.find_all(CHECK)?;
     ensure!((1..=2).contains(&sites.len()), "intern rebuild check: expected 1-2, found {}", sites.len());
     for &m in &sites {

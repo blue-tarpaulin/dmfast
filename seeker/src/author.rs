@@ -6,6 +6,7 @@
 //! patch <name> <dreamseeker.exe|byondcore.dll|byondwin.dll>
 //! tier <safe|extended|breaking>
 //! fixed_in <version>.<build>
+//! since <version>.<build>
 //! about <text>
 //! site export <decorated name>
 //! site pattern <offset> <IDA bytes...>
@@ -23,6 +24,7 @@
 //! `about`, `tier`, `site`, `displace`, and `body` are required; `data` defaults to 0; numbers are decimal or `0x`
 //! hex. `fixed_in` names the first build of a version with BYOND's own fix: the patch isn't applied to that version
 //! from there on. It may repeat, once per version; a version without one doesn't have the fix ([`Patch::fixed_in`]).
+//! `since` names the first build the patch is for: it isn't applied to earlier ones ([`Patch::since`]).
 //! `site` may repeat: the same code at several sites (patches `<name>`, `<name>-2`, ...). A fingerprint names a
 //! whole function without its bytes ([`Place::Fingerprint`]): the bytes are only how it starts, and an install that
 //! finds no match says what each function starting that way hashes to. `exe`, `needs`, and `file` may repeat: each
@@ -104,6 +106,7 @@ struct Draft {
     module: Module,
     tier: Option<Tier>,
     fixed_in: Vec<u32>,
+    since: Option<u32>,
     about: Option<String>,
     sites: Vec<Place>,
     displace: Option<u32>,
@@ -118,8 +121,23 @@ struct Draft {
 impl Draft {
     /// The patch without its body and fixups (at its first site), and where they come from.
     fn finish(self, key: &str) -> Result<(Patch, Source), String> {
-        let Draft { line, name, module, tier, fixed_in, about, sites, displace, exe, needs, files, body, data, refs } =
-            self;
+        let Draft {
+            line,
+            name,
+            module,
+            tier,
+            fixed_in,
+            since,
+            about,
+            sites,
+            displace,
+            exe,
+            needs,
+            files,
+            body,
+            data,
+            refs,
+        } = self;
         let missing = |what: &str| format!("line {line}: patch {name} has no `{what}`");
         let about = about.ok_or_else(|| missing("about"))?;
         let tier = tier.ok_or_else(|| missing("tier"))?;
@@ -130,6 +148,7 @@ impl Draft {
             key: key.to_string(),
             tier,
             fixed_in,
+            since,
             name,
             about,
             module,
@@ -163,6 +182,12 @@ fn parse_spec(spec: &str, key: &str) -> Result<Vec<(Patch, Source)>, String> {
     drafts.into_iter().map(|d| d.finish(key)).collect()
 }
 
+/// `<version>.<build>`, the argument of `word`, as `version * 10000 + build`.
+fn byond_build(text: &str, word: &str) -> Result<u32, String> {
+    let (version, build) = text.split_once('.').ok_or_else(|| format!("expected `{word} <version>.<build>`"))?;
+    Ok(number(version)? * 10000 + number(build)?)
+}
+
 fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), String> {
     let (word, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
     let rest = rest.trim();
@@ -181,6 +206,7 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
             module,
             tier: None,
             fixed_in: Vec::new(),
+            since: None,
             about: None,
             sites: Vec::new(),
             displace: None,
@@ -202,14 +228,15 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
             set(&mut draft.tier, tier, word)
         }
         "fixed_in" => {
-            let (version, build) = rest.split_once('.').ok_or("expected `fixed_in <version>.<build>`")?;
-            let version = number(version)?;
+            let fixed = byond_build(rest, word)?;
+            let version = fixed / 10000;
             if draft.fixed_in.iter().any(|f| f / 10000 == version) {
                 bail!("a second `fixed_in` for {version} in one patch");
             }
-            draft.fixed_in.push(version * 10000 + number(build)?);
+            draft.fixed_in.push(fixed);
             Ok(())
         }
+        "since" => set(&mut draft.since, byond_build(rest, word)?, word),
         "site" => {
             draft.sites.push(place(&args)?);
             Ok(())

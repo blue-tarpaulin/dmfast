@@ -2,6 +2,10 @@
 
 Write changes under `## Unreleased`. Before tagging a release, rename that heading to the version; the release notes include that section's text as is.
 
+## Unreleased
+
+- **`internidx` (Windows compiler):** applies again; it was always turned off by a false conflict with `rebuild`.
+
 ## 8.4.0
 
 - **`-offline` (DreamDaemon):** no longer fetches the hub's port list from byond.com at startup, which the flag had missed.

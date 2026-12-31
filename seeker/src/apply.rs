@@ -529,6 +529,7 @@ mod tests {
             key: "p".into(),
             tier: crate::patch::Tier::Safe,
             fixed_in: Vec::new(),
+            since: None,
             name: "p".into(),
             about: "a test patch".into(),
             module: Module::Core,
