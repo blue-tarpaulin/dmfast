@@ -46,8 +46,8 @@ struct Placed<'a> {
 /// Applies the patches for `module` to its stock bytes. `exe` is dreamseeker.exe's stock bytes, which `exe` patterns
 /// are checked against. `id` is the identity the gates check for; pass `None` when patching dreamseeker.exe itself, so
 /// that its gates check for the patched file. A patch that can't be placed on this build or breaks a rule is skipped,
-/// with a line saying why (no line for a missing site when another patch with the same key, the same fix for another
-/// build, applied). The result passes [`audit::audit`].
+/// with a line saying why (no line for a missing site when another patch with the same key and `about`, the same fix
+/// for another build, applied). The result passes [`audit::audit`].
 pub fn apply(
     stock_bytes: &[u8],
     module: Module,
@@ -77,7 +77,7 @@ pub fn apply(
         let site = match site {
             Ok(site) => site,
             Err(e) => {
-                absent.push((&p.key, format!("{}: skipped ({e})", p.name)));
+                absent.push((p, format!("{}: skipped ({e})", p.name)));
                 continue;
             }
         };
@@ -112,7 +112,8 @@ pub fn apply(
         if failed.is_empty() {
             audit::audit(&image, stock_bytes, module, id)
                 .map_err(|e| format!("internal: the patched {} fails its audit:\n{e}", module.file()))?;
-            lines.extend(absent.iter().filter(|(k, _)| !placed.iter().any(|s| &s.p.key == *k)).map(|(_, l)| l.clone()));
+            let applied = |p: &Patch| placed.iter().any(|s| s.p.key == p.key && s.p.about == p.about);
+            lines.extend(absent.iter().filter(|(p, _)| !applied(p)).map(|(_, l)| l.clone()));
             lines.extend(m.entries.iter().map(|e| format!("{}: applied at +{:#x}", e.name, e.site)));
             return Ok(Applied { image: Some(image), lines });
         }
@@ -527,7 +528,7 @@ mod tests {
         Patch {
             key: "p".into(),
             tier: crate::patch::Tier::Safe,
-            fixed_in: None,
+            fixed_in: Vec::new(),
             name: "p".into(),
             about: "a test patch".into(),
             module: Module::Core,

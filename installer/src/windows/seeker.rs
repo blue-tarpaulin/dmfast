@@ -173,7 +173,7 @@ pub fn plan_install(dir: &Path, client: &str) -> Result<Plan, Failure> {
     }
     // Those BYOND has fixed itself are left out without a word.
     let core = dir.join(Module::Core.file());
-    if patches.iter().any(|p| p.fixed_in.is_some()) && core.is_file() {
+    if patches.iter().any(|p| !p.fixed_in.is_empty()) && core.is_file() {
         let core = read(&core)?;
         if let Some(build) = dmfast_seeker::pe::Pe::parse(&core).ok().and_then(|pe| pe.byond_build()) {
             patches.retain(|p| !p.fixed_by(build));

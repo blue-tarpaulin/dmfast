@@ -7,6 +7,8 @@ Write changes under `## Unreleased`. Before tagging a release, rename that headi
 - **`-offline` (DreamDaemon):** no longer fetches the hub's port list from byond.com at startup, which the flag had missed.
 - **`-offline` (DreamDaemon):** shutting down no longer waits a second or more for a message to the hub that is never sent.
 - **`outputleak` (safe, Linux):** a runtime error during `..()`'s output in an `operator<<` overload no longer crashes DreamDaemon.
+- **DreamSeeker (client patch `verbpanel`):** verb panels refresh about 30% faster on codebases with many verbs.
+- **DreamSeeker (client patch `colormatrix`, extended, BYOND 517):** icons with only a color matrix are drawn straight to the map again, as in 516, instead of through two extra surfaces each, for about 40% less main-thread time per frame where half the objects are colored.
 
 ## 8.3.0
 

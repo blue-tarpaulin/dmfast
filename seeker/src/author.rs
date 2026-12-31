@@ -21,7 +21,8 @@
 //! ref <symbol> import <dll> <name>
 //! ```
 //! `about`, `tier`, `site`, `displace`, and `body` are required; `data` defaults to 0; numbers are decimal or `0x`
-//! hex. `fixed_in` names the first build with BYOND's own fix: the patch isn't applied from there on.
+//! hex. `fixed_in` names the first build of a version with BYOND's own fix: the patch isn't applied to that version
+//! from there on. It may repeat, once per version; a version without one doesn't have the fix ([`Patch::fixed_in`]).
 //! `site` may repeat: the same code at several sites (patches `<name>`, `<name>-2`, ...). A fingerprint names a
 //! whole function without its bytes ([`Place::Fingerprint`]): the bytes are only how it starts, and an install that
 //! finds no match says what each function starting that way hashes to. `exe`, `needs`, and `file` may repeat: each
@@ -102,7 +103,7 @@ struct Draft {
     name: String,
     module: Module,
     tier: Option<Tier>,
-    fixed_in: Option<u32>,
+    fixed_in: Vec<u32>,
     about: Option<String>,
     sites: Vec<Place>,
     displace: Option<u32>,
@@ -179,7 +180,7 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
             name: name.to_string(),
             module,
             tier: None,
-            fixed_in: None,
+            fixed_in: Vec::new(),
             about: None,
             sites: Vec::new(),
             displace: None,
@@ -202,7 +203,12 @@ fn directive(drafts: &mut Vec<Draft>, line: usize, text: &str) -> Result<(), Str
         }
         "fixed_in" => {
             let (version, build) = rest.split_once('.').ok_or("expected `fixed_in <version>.<build>`")?;
-            set(&mut draft.fixed_in, number(version)? * 10000 + number(build)?, word)
+            let version = number(version)?;
+            if draft.fixed_in.iter().any(|f| f / 10000 == version) {
+                bail!("a second `fixed_in` for {version} in one patch");
+            }
+            draft.fixed_in.push(version * 10000 + number(build)?);
+            Ok(())
         }
         "site" => {
             draft.sites.push(place(&args)?);

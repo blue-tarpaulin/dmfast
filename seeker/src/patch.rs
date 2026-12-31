@@ -78,8 +78,9 @@ pub struct Patch {
     /// Its folder (`patches-private/client/<key>/`), which a fix selection names it by; several patches may share one.
     pub key: String,
     pub tier: Tier,
-    /// First build with BYOND's own fix (`version * 10000 + build`); it isn't applied from there on.
-    pub fixed_in: Option<u32>,
+    /// The first build of each version with BYOND's own fix (`version * 10000 + build`), at most one per version: it
+    /// isn't applied to that version from there on. A version not listed doesn't have the fix.
+    pub fixed_in: Vec<u32>,
     pub name: String,
     /// What it fixes, for the audit's report.
     pub about: String,
@@ -113,7 +114,7 @@ pub struct Patch {
 impl Patch {
     /// Whether BYOND `build` has its own fix.
     pub fn fixed_by(&self, build: u32) -> bool {
-        self.fixed_in.is_some_and(|fixed| build >= fixed)
+        self.fixed_in.iter().any(|&fixed| fixed / 10000 == build / 10000 && build >= fixed)
     }
 
     /// Whether a fix selection (tiers, keys, `-key` to leave one out; empty: none) turns it on.
@@ -127,11 +128,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn selection() {
-        let p = |key: &str, tier| Patch {
+    fn fixed_by_version() {
+        let mut p = patch("echo", Tier::Safe);
+        assert!(!p.fixed_by(516_1690), "no fix listed");
+        p.fixed_in = vec![516_1690];
+        assert!(!p.fixed_by(516_1689) && p.fixed_by(516_1690) && p.fixed_by(516_1693));
+        assert!(!p.fixed_by(517_1688), "a 516 fix isn't in a later version that doesn't list one");
+        p.fixed_in.push(517_1700);
+        assert!(!p.fixed_by(517_1699) && p.fixed_by(517_1700) && p.fixed_by(516_1690));
+    }
+
+    fn patch(key: &str, tier: Tier) -> Patch {
+        Patch {
             key: key.into(),
             tier,
-            fixed_in: None,
+            fixed_in: Vec::new(),
             name: key.into(),
             about: String::new(),
             module: Module::Core,
@@ -146,11 +157,15 @@ mod tests {
             data: 0,
             consts: Vec::new(),
             const_fixups: Vec::new(),
-        };
+        }
+    }
+
+    #[test]
+    fn selection() {
         let on = |p: &Patch, sel: &str| {
             p.wanted(&sel.split(',').filter(|s| !s.is_empty()).map(String::from).collect::<Vec<_>>())
         };
-        let (safe, ext) = (p("welcome", Tier::Safe), p("rsc", Tier::Extended));
+        let (safe, ext) = (patch("welcome", Tier::Safe), patch("rsc", Tier::Extended));
         assert!(!on(&safe, "") && !on(&ext, ""), "nothing is on unless selected");
         assert!(on(&safe, "safe") && !on(&ext, "safe"));
         assert!(on(&safe, "extended") && on(&ext, "extended") && on(&ext, "breaking"));

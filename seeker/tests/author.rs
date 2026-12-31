@@ -70,7 +70,7 @@ fn counter_fixture() {
         Patch {
             key: "counter".to_string(),
             tier: Tier::Safe,
-            fixed_in: None,
+            fixed_in: Vec::new(),
             name: "counter".to_string(),
             about: "Counts DMString::DMString() calls in its data (test only).".to_string(),
             module: Module::Core,
@@ -210,6 +210,10 @@ fn spec_errors() {
     assert!(error_at(obj, &no_data, 5).contains("dmf_data"));
     let not_a_function = PLAIN_SPEC.replace("body counter", "body dmf_data");
     assert!(error_at(obj, &not_a_function, 5).contains("dmf_data"));
+    let fixed_twice = format!("{PLAIN_SPEC}fixed_in 516.1690\nfixed_in 517.1700\nfixed_in 516.1692\n");
+    assert!(error_at(obj, &fixed_twice, 10).contains("516"));
+    let fixed = fixed_twice.replace("fixed_in 516.1692\n", "");
+    assert_eq!(from_object(obj, &fixed, "counter").unwrap()[0].fixed_in, [516_1690, 517_1700]);
 }
 
 #[test]
